@@ -1,6 +1,8 @@
 package app.nexus.desktop
 
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -8,9 +10,11 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.nexus.core.openNexusCore
 import app.nexus.ui.NexusApp
+import app.nexus.ui.PlatformFiles
 import app.nexus.ui.documents.DocumentsStore
-import app.nexus.ui.documents.PlatformFiles
 import app.nexus.ui.knowledge.KnowledgeStore
+import app.nexus.ui.review.CardsStore
+import app.nexus.ui.review.StudyStore
 import java.awt.Desktop
 import java.awt.Dimension
 import java.awt.FileDialog
@@ -19,9 +23,12 @@ import java.io.File
 import java.nio.file.Path
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
 
 fun main() {
     val databaseFile = dataDirectory().resolve("nexus.db")
@@ -44,6 +51,8 @@ fun main() {
         val scope = MainScope()
         val knowledge = KnowledgeStore(core.knowledge, scope)
         val documents = DocumentsStore(core.documents, core.knowledge, scope)
+        val study = StudyStore(core.flashcards, scope)
+        val cards = CardsStore(core.flashcards, core.knowledge, scope)
         application(exitProcessOnExit = false) {
             Window(
                 onCloseRequest = {
@@ -53,8 +62,15 @@ fun main() {
                 title = "NEXUS",
             ) {
                 window.minimumSize = Dimension(480, 480)
-                val files = remember { PlatformFiles(pick = { pickDocuments(window) }, open = { Desktop.getDesktop().open(File(it)) }) }
-                NexusApp(core.dashboard, knowledge, documents, files)
+                val files = remember {
+                    PlatformFiles(
+                        pickDocuments = { pickDocuments(window) },
+                        open = { Desktop.getDesktop().open(File(it)) },
+                        pickImage = { pickImage(window) },
+                        loadImage = ::loadImage,
+                    )
+                }
+                NexusApp(core.dashboard, knowledge, documents, study, cards, files)
             }
         }
         scope.cancel()
@@ -69,6 +85,17 @@ private fun pickDocuments(window: Frame): List<String> {
     dialog.file = "*.pdf;*.docx;*.txt;*.md;*.markdown"
     dialog.isVisible = true
     return dialog.files.map { it.absolutePath }
+}
+
+private fun pickImage(window: Frame): String? {
+    val dialog = FileDialog(window, "Choose an image", FileDialog.LOAD)
+    dialog.file = "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp"
+    dialog.isVisible = true
+    return dialog.files.firstOrNull()?.absolutePath
+}
+
+private suspend fun loadImage(path: String): ImageBitmap = withContext(Dispatchers.IO) {
+    Image.makeFromEncoded(File(path).readBytes()).toComposeImageBitmap()
 }
 
 private fun confirmClosingUnsaved(reason: String?): Boolean = JOptionPane.showConfirmDialog(

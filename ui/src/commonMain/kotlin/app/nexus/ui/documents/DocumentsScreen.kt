@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nexus.core.documents.DocumentSearchHit
+import app.nexus.ui.PlatformFiles
 import app.nexus.ui.components.ErrorBanner
 import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.ItemDialogHost
@@ -82,7 +83,7 @@ private fun DocumentListPane(store: DocumentsStore, files: PlatformFiles?, modif
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (store.canImport && files != null) {
             Button(
-                onClick = { store.import(files.pick()) },
+                onClick = { store.import(files.pickDocuments()) },
                 enabled = !store.importing,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (store.importing) "Importing…" else "Import files") }

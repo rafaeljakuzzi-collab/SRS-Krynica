@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,13 +37,11 @@ private sealed interface DashboardState {
 }
 
 private val PlannedCards = listOf(
-    "Daily progress and streak" to "Phase 4",
-    "Upcoming reviews" to "Phase 4",
     "Weak areas and achievements" to "Phase 6",
 )
 
 @Composable
-internal fun DashboardScreen(repository: DashboardRepository) {
+internal fun DashboardScreen(repository: DashboardRepository, onReview: () -> Unit) {
     var state by remember { mutableStateOf<DashboardState>(DashboardState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
 
@@ -57,20 +57,29 @@ internal fun DashboardScreen(repository: DashboardRepository) {
 
     when (val current = state) {
         DashboardState.Loading -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        is DashboardState.Loaded -> Summary(current.summary)
+        is DashboardState.Loaded -> Summary(current.summary, onReview)
         is DashboardState.Failed -> LoadFailure(current.reason, onRetry = { attempt++ })
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Summary(summary: DashboardSummary) {
+private fun Summary(summary: DashboardSummary, onReview: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DashboardCard(Modifier.fillMaxWidth()) {
             Muted("Reviews due")
             Number(summary.reviewsDue)
             Muted(if (summary.flashcards == 0L) "You have no flashcards yet." else "Cards ready to review now.")
+            if (summary.reviewsDue > 0) Button(onClick = onReview) { Text("Review now") }
         }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            StatCard("Reviews today", summary.reviewsToday, Modifier.weight(1f))
+            StatCard("Days in a row", summary.streakDays.toLong(), Modifier.weight(1f))
+        }
+        UpcomingReviews(summary.upcomingReviews)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -89,6 +98,21 @@ private fun Summary(summary: DashboardSummary) {
                 DashboardCard(Modifier.weight(1f).widthIn(min = 220.dp)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     Muted("Planned for $phase")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingReviews(countsByDay: List<Long>) {
+    DashboardCard(Modifier.fillMaxWidth()) {
+        Text("Upcoming reviews", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth()) {
+            countsByDay.forEachIndexed { day, count ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(count.toString(), style = MaterialTheme.typography.titleLarge)
+                    Muted(if (day == 0) "Today" else "+$day d")
                 }
             }
         }

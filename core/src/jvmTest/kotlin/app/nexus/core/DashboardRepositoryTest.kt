@@ -18,6 +18,8 @@ import kotlinx.coroutines.test.runTest
 
 class DashboardRepositoryTest {
     private val now = Instant.fromEpochMilliseconds(1_000)
+    private val dayMs = 86_400_000L
+    private val emptySummary = DashboardSummary(0, 0, 0, 0, 0, 0, 0, List(7) { 0L })
     private lateinit var driver: SqlDriver
 
     @BeforeTest
@@ -32,7 +34,7 @@ class DashboardRepositoryTest {
 
     @Test
     fun `an empty database has nothing to show`() = runTest {
-        assertEquals(DashboardSummary(0, 0, 0, 0, 0), summary())
+        assertEquals(emptySummary, summary())
     }
 
     @Test
@@ -42,7 +44,7 @@ class DashboardRepositoryTest {
         insert("document", "'d1'", "title, file_name, media_type, storage_path", "'A', 'a.pdf', 'application/pdf', 'a'")
         insertCard("c1", dueAt = 5_000)
 
-        assertEquals(DashboardSummary(subjects = 1, notes = 1, documents = 1, flashcards = 1, reviewsDue = 0), summary())
+        assertEquals(listOf<Long>(1, 1, 1, 1, 0), summary().run { listOf(subjects, notes, documents, flashcards, reviewsDue) })
     }
 
     @Test
@@ -70,16 +72,45 @@ class DashboardRepositoryTest {
         driver.execute(null, "UPDATE subject SET deleted_at = 2", 0)
         driver.execute(null, "UPDATE flashcard SET deleted_at = 2", 0)
 
-        assertEquals(DashboardSummary(0, 0, 0, 0, 0), summary())
+        assertEquals(emptySummary, summary())
     }
+
+    @Test
+    fun `counts upcoming reviews by day, with overdue cards today`() = runTest {
+        insertCard("overdue", dueAt = -5 * dayMs)
+        insertCard("tomorrow", dueAt = dayMs)
+        insertCard("last-shown", dueAt = 7 * dayMs - 1)
+        insertCard("too-far", dueAt = 7 * dayMs)
+
+        assertEquals(listOf<Long>(1, 1, 0, 0, 0, 0, 1), summary().upcomingReviews)
+    }
+
+    @Test
+    fun `counts today's reviews and the days in a row`() = runTest {
+        insertCard("c1", dueAt = 1)
+        listOf(0L, 2L, 3L, 3L, 4L).forEachIndexed { index, day -> insertReview("r$index", at = day * dayMs) }
+
+        val onDay4 = summary(Instant.fromEpochMilliseconds(4 * dayMs + 5))
+        assertEquals(1L to 3, onDay4.reviewsToday to onDay4.streakDays)
+        val nextMorning = summary(Instant.fromEpochMilliseconds(5 * dayMs))
+        assertEquals(0L to 3, nextMorning.reviewsToday to nextMorning.streakDays)
+        assertEquals(0, summary(Instant.fromEpochMilliseconds(6 * dayMs)).streakDays)
+    }
+
+    private fun insertReview(id: String, at: Long) = driver.execute(
+        null,
+        "INSERT INTO review(id, flashcard_id, rating, reviewed_at, created_at) VALUES ('$id', 'c1', 'GOOD', $at, $at)",
+        0,
+    )
 
     @Test
     fun `rejects a topic without a subject`() {
         assertFailsWith<Exception> { insert("topic", "'t1'", "subject_id, name", "'missing', 'Lists'") }
     }
 
-    private suspend fun TestScope.summary(): DashboardSummary =
-        SqlDashboardRepository(NexusDatabase(driver), StandardTestDispatcher(testScheduler)).loadSummary(now)
+    private suspend fun TestScope.summary(at: Instant = now): DashboardSummary =
+        SqlDashboardRepository(NexusDatabase(driver), StandardTestDispatcher(testScheduler)) { it.toEpochMilliseconds().floorDiv(dayMs) }
+            .loadSummary(at)
 
     private fun insertCard(id: String, dueAt: Long) =
         insert("flashcard", "'$id'", "card_type, front, back, due_at", "'BASIC', 'Q', 'A', $dueAt")

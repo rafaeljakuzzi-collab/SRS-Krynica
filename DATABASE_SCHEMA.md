@@ -8,8 +8,9 @@ The schema is defined only by the migrations in `core/src/commonMain/sqldelight/
 | `2.sqm` | 2 to 3 | Learning material and review history |
 | `3.sqm` | 3 to 4 | Achievements and the sync change log |
 | `4.sqm` | 4 to 5 | Full-text search in documents |
+| `5.sqm` | 5 to 6 | Flashcard scheduling state, topics, images and answer choices |
 
-The current version is 5. Version 1 is an empty database.
+The current version is 6. Version 1 is an empty database.
 
 ## Conventions
 
@@ -19,15 +20,23 @@ The current version is 5. Version 1 is an empty database.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document` and `document_chunk`. The other tables are still empty.
+The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `flashcard`, `flashcard_choice` and `review`. The other tables are still empty.
 
-When a topic is deleted, `topic_id` of its notes and documents is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
+When a topic is deleted, `topic_id` of its notes, documents and flashcards is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
 
 ## Document search
 
 `document_search` is an FTS4 table with a copy of each part's text. A trigger fills it when a row is added to `document_chunk`. There is no trigger for changes, because the text of a part is never edited. If that changes, the index must be updated too.
 
 Deleting a document deletes the stored file, but its text stays in the database and is left out of search results.
+
+## Flashcards
+
+- `card_type` is `BASIC`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `FILL_IN`, `SHORT_ANSWER` or `IMAGE`. `CardContent` explains what `front` and `back` mean for each.
+- `state`, `step`, `stability`, `difficulty` and `last_reviewed_at` are what FSRS needs to schedule the next review. `state` has no CHECK, because SQLDelight does not accept one in `ALTER TABLE ... ADD COLUMN`.
+- A new card is due when it is created. `due_at` is never null for a card that the app made.
+- `image_path` is relative to the folder of the database. Deleting a card deletes its image.
+- Editing the choices of a card marks the old rows in `flashcard_choice` as deleted and adds new ones.
 
 ## Tables
 
@@ -41,7 +50,8 @@ Deleting a document deletes the stored file, but its text stays in the database 
 | `tag` | Label; joined through `note_tag`, `concept_tag`, `document_tag`, `flashcard_tag` | |
 | `document` | Imported file and its metadata | `topic` (optional) |
 | `document_chunk` | Part of a document's text, with its page number when known | `document` |
-| `flashcard` | Card with its FSRS stability, difficulty and due date | `concept`, `document_chunk` (both optional) |
+| `flashcard` | Card with its FSRS state and due date | `topic`, `concept`, `document_chunk` (all optional) |
+| `flashcard_choice` | One choice of a multiple-choice card | `flashcard` |
 | `review` | One answer to a card | `flashcard`, `learning_session` (optional) |
 | `learning_session` | A period of learning | |
 | `lesson` | Interactive lesson | `topic` (optional) |
@@ -52,10 +62,8 @@ Deleting a document deletes the stored file, but its text stays in the database 
 
 `review` and `sync_event` are logs. Rows are meant to be added and not edited, so they have no `updated_at`, `version` or `deleted_at`.
 
-Multiple-choice options are not modelled yet. They will be added by a migration in Phase 4, when the card types are built.
-
 ## Changing the schema
 
-1. Add the next numbered file, such as `5.sqm`. Never edit a migration that a real database has already used.
+1. Add the next numbered file, such as `6.sqm`. Never edit a migration that a real database has already used.
 2. Run `.\dev.cmd :core:jvmTest`. The tests upgrade a database from every older version, compare the result with a new database, and check that existing data is still there.
 3. Update this document.

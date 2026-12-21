@@ -61,3 +61,29 @@ The viewer shows the extracted text, because search results, page references and
 ## 15. Imported files are untrusted
 
 DOCX files may not contain a DOCTYPE, so they cannot make the app read other files. The size of the unpacked XML and of every imported file is limited. Search words are quoted, so that they cannot act as search operators.
+
+## 16. The official Java FSRS library
+
+`io.github.open-spaced-repetition:fsrs` is published by the project that develops FSRS, has an MIT licence, implements FSRS-6 and runs on Windows and Android. FSRS-Kotlin has no licence, and the other multiplatform versions belong to single authors. The tests repeat the reference intervals from the library's own tests and check two results against the published formulas.
+
+The library brings Jackson for its JSON export. NEXUS does not use that export, but the library's classes do not load without Jackson, so it cannot be left out.
+
+## 17. FSRS settings
+
+NEXUS uses the default parameters, a target of remembering 90% of the cards, and learning steps of 1 and 10 minutes. The library can move dates at random to spread reviews out. This is turned off, so that a card comes back exactly when the rating button says.
+
+## 18. What is shown in a review
+
+Cards that are due come first, the longest waiting one at the front. When none is left, cards still being learned are shown up to 20 minutes early, so that the user does not have to wait. A card is due at an exact time, not at the start of a day. There is no limit of new cards per day yet.
+
+## 19. The user rates every answer
+
+NEXUS shows whether a choice was right and puts a typed answer next to the expected one, but it does not choose the rating. Only the user knows whether an answer was easy or a guess, and FSRS needs that difference.
+
+## 20. A reversed card is a card of its own
+
+The two directions of a card are remembered differently, so each has its own schedule. Editing one does not change the other.
+
+## 21. Days on the Dashboard follow the local time zone
+
+Times are stored in UTC, but the streak and the upcoming reviews are counted by the day on the user's clock. A streak is not broken until a whole day has passed without a review.

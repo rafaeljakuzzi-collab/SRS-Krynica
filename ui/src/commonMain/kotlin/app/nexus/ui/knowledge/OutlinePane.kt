@@ -95,7 +95,7 @@ private fun subjectActions(store: KnowledgeStore, subject: SubjectOutline, onDia
         onDialog(
             ConfirmDelete(
                 name = subject.name,
-                consequence = "Its topics are deleted too. Their notes and documents are kept under Unfiled.",
+                consequence = "Its topics are deleted too. Their notes, documents and flashcards are kept under Unfiled.",
                 onDelete = { store.deleteSubject(subject.id) },
             ),
         )
@@ -118,7 +118,7 @@ private fun topicActions(
         onDialog(
             ConfirmDelete(
                 name = topic.name,
-                consequence = "Its subtopics are deleted too. All their notes and documents are kept under Unfiled.",
+                consequence = "Its subtopics are deleted too. All their notes, documents and flashcards are kept under Unfiled.",
                 onDelete = { store.deleteTopic(topic.id) },
             ),
         )

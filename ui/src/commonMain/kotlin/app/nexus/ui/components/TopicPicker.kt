@@ -14,19 +14,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.nexus.core.knowledge.SubjectOutline
 
 @Composable
-internal fun TopicPicker(outline: List<SubjectOutline>, topicId: String?, onPick: (String?) -> Unit) {
+internal fun TopicPicker(
+    outline: List<SubjectOutline>,
+    topicId: String?,
+    onPick: (String?) -> Unit,
+    noneLabel: String = "Unfiled",
+) {
     var open by remember { mutableStateOf(false) }
     val paths = outline.flatMap { subject -> subject.topics.map { it.id to "${subject.name} / ${it.name}" } }
     Box {
         TextButton(onClick = { open = true }) {
             Text(
-                text = paths.find { it.first == topicId }?.second ?: "Unfiled",
+                text = paths.find { it.first == topicId }?.second ?: noneLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            (listOf(null to "Unfiled") + paths).forEach { (id, path) ->
+            (listOf(null to noneLabel) + paths).forEach { (id, path) ->
                 DropdownMenuItem(
                     text = { Text(path) },
                     onClick = {

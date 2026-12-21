@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,8 @@ import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.DashboardSummary
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
+import app.nexus.ui.review.CardsStore
+import app.nexus.ui.review.StudyStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -29,6 +32,7 @@ class NexusAppTest {
     private val wide = DpSize(1200.dp, 800.dp)
     private val narrow = DpSize(380.dp, 800.dp)
     private val temporary = TemporaryCore()
+    private val emptySummary = DashboardSummary(0, 0, 0, 0, 0, 0, 0, List(7) { 0L })
 
     @AfterTest
     fun closeDatabase() = temporary.close()
@@ -52,9 +56,9 @@ class NexusAppTest {
 
     @Test
     fun `dashboard shows counts from the database`() = runComposeUiTest {
-        showApp(wide) { DashboardSummary(subjects = 11, notes = 22, documents = 33, flashcards = 44, reviewsDue = 55) }
+        showApp(wide) { DashboardSummary(11, 22, 33, 44, 55, reviewsToday = 66, streakDays = 77, List(7) { 80L + it }) }
 
-        listOf("11", "22", "33", "44", "55").forEach { onNodeWithText(it).assertExists() }
+        listOf("11", "22", "33", "44", "55", "66", "77", "80", "86").forEach { onNodeWithText(it).assertExists() }
     }
 
     @Test
@@ -63,7 +67,7 @@ class NexusAppTest {
         showApp(wide) {
             attempts++
             if (attempts == 1) error("disk unavailable")
-            DashboardSummary(77, 0, 0, 0, 0)
+            emptySummary.copy(subjects = 77)
         }
 
         onNodeWithText("disk unavailable", substring = true).assertIsDisplayed()
@@ -78,18 +82,34 @@ class NexusAppTest {
 
         onNodeWithContentDescription("Review").performClick()
 
-        onNodeWithText("Planned for Phase 4").assertIsDisplayed()
+        awaitReviewSection()
+    }
+
+    @Test
+    fun `dashboard leads to the due reviews`() = runComposeUiTest {
+        showApp(wide) { emptySummary.copy(reviewsDue = 3) }
+
+        onNodeWithText("Review now").performClick()
+
+        awaitReviewSection()
+        sidebarItem("Review").assertIsSelected()
+    }
+
+    private fun ComposeUiTest.awaitReviewSection() = waitUntil(timeoutMillis = 5_000) {
+        onAllNodesWithText("No cards to study yet.").fetchSemanticsNodes().size == 1
     }
 
     private fun ComposeUiTest.sidebarItem(label: String) = onNode(isSelectable() and hasText(label))
 
     private fun ComposeUiTest.showApp(
         size: DpSize,
-        repository: DashboardRepository = DashboardRepository { DashboardSummary(0, 0, 0, 0, 0) },
+        repository: DashboardRepository = DashboardRepository { emptySummary },
     ) = setContent {
         val scope = rememberCoroutineScope()
         val store = remember { KnowledgeStore(temporary.core.knowledge, scope) }
         val documents = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
-        Box(Modifier.requiredSize(size)) { NexusApp(repository, store, documents, files = null) }
+        val study = remember { StudyStore(temporary.core.flashcards, scope) }
+        val cards = remember { CardsStore(temporary.core.flashcards, temporary.core.knowledge, scope) }
+        Box(Modifier.requiredSize(size)) { NexusApp(repository, store, documents, study, cards, files = null) }
     }
 }

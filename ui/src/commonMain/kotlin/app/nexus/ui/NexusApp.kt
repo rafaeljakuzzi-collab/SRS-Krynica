@@ -26,11 +26,13 @@ import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.ui.dashboard.DashboardScreen
 import app.nexus.ui.documents.DocumentsScreen
 import app.nexus.ui.documents.DocumentsStore
-import app.nexus.ui.documents.PlatformFiles
 import app.nexus.ui.knowledge.KnowledgeScreen
 import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.navigation.Destination
 import app.nexus.ui.navigation.Sidebar
+import app.nexus.ui.review.CardsStore
+import app.nexus.ui.review.ReviewScreen
+import app.nexus.ui.review.StudyStore
 import app.nexus.ui.theme.NexusTheme
 
 private val ExpandedSidebarMinWidth = 720.dp
@@ -40,6 +42,8 @@ fun NexusApp(
     dashboard: DashboardRepository,
     knowledge: KnowledgeStore,
     documents: DocumentsStore,
+    study: StudyStore,
+    cards: CardsStore,
     files: PlatformFiles?,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Dashboard) }
@@ -53,9 +57,12 @@ fun NexusApp(
                 Sidebar(destination, expanded, onSelect = { destination = it })
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     when (destination) {
-                        Destination.Dashboard -> ScrollingScreen(destination, expanded) { DashboardScreen(dashboard) }
+                        Destination.Dashboard -> ScrollingScreen(destination, expanded) {
+                            DashboardScreen(dashboard, onReview = { destination = Destination.Review })
+                        }
                         Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
                         Destination.Documents -> DocumentsScreen(documents, files)
+                        Destination.Review -> ReviewScreen(study, cards, files)
                         else -> ScrollingScreen(destination, expanded) {
                             destination.plannedPhase?.let { PlannedNotice(it) }
                         }

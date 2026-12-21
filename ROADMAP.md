@@ -30,10 +30,14 @@
 
 ## Phase 4: SRS engine
 
-- [ ] Flashcard creation and editing
-- [ ] FSRS scheduling
-- [ ] Review screen and history
-- [ ] Daily progress, streak and upcoming reviews on the Dashboard
+- [x] Flashcards: create, edit, suspend, file under a topic and delete
+- [x] Basic (also in both directions), multiple choice, true/false, fill in the blanks, short answer and image cards
+- [x] FSRS scheduling, and setting a due date by hand
+- [x] Review screen and history
+- [x] Daily progress, streak and upcoming reviews on the Dashboard
+- [ ] Create a card from a part of a document, with a link to its source (the database is ready for it)
+- [ ] Limit of new cards per day, and FSRS parameters fitted to your own reviews
+- [ ] Images on Android (Phase 7)
 
 ## Phase 5: Local AI
 

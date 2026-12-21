@@ -8,7 +8,7 @@ androidApp ──┘
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines, PDFBox (Windows only) |
+| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines, the FSRS library, PDFBox (Windows only) |
 | `ui` | Theme, sidebar and screens, shared by both platforms. | `core`, Compose Multiplatform |
 | `desktopApp` | Windows entry point: chooses the data folder, opens the database, shows the window. | `ui` |
 | `androidApp` | Android entry point: opens the database, shows the activity. | `ui` |
@@ -39,6 +39,16 @@ An import reads the whole file first, so a file that cannot be read leaves nothi
 The text is stored in parts of at most 2,000 characters, and a part never spans two PDF pages. Later phases can refer to a part as the source of a flashcard or question.
 
 `DocumentsStore` in `ui` holds the state of the screen. `PlatformFiles` gives it the system's file picker and a way to open the original. `ActionQueue` runs the actions of a screen one after another and is shared with `KnowledgeStore`.
+
+## Flashcards and reviews
+
+`FlashcardRepository` in `core` stores cards, picks the next card to study and records answers. An answer changes the card and adds a row to the review history in one transaction. `CardContent` holds the rules for each card type, such as that a multiple-choice card needs a correct choice.
+
+`ReviewScheduler` is the only thing the repository knows about scheduling. `FsrsScheduler` implements it with the Java library of the FSRS project. The library needs Java classes that Windows and Android both have, so this code is in the `jvmShared` source set of `core`, which both platforms use.
+
+`CardImages` keeps copies of the images on cards. As with documents, only Windows has an implementation.
+
+In `ui`, `StudyStore` holds the state of the Study tab and `CardsStore` that of the Cards tab. `StudyStore` hides the answer before it saves a rating, so that pressing a key twice cannot rate a card twice.
 
 ## Navigation
 

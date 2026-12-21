@@ -13,7 +13,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { NexusApp(nexus.core.dashboard, nexus.knowledge, nexus.documents, files = null) }
+        setContent {
+            NexusApp(nexus.core.dashboard, nexus.knowledge, nexus.documents, nexus.study, nexus.cards, files = null)
+        }
     }
 
     /** Android may end the process at any time after this. */

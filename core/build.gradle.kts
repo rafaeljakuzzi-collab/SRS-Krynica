@@ -30,12 +30,25 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
         }
-        jvmMain.dependencies {
-            implementation(libs.sqldelight.driver.jvm)
-            implementation(libs.pdfbox)
+        // Code that needs the Java class library, which Windows and Android both have.
+        val jvmShared = create("jvmShared") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.fsrs)
+            }
         }
-        androidMain.dependencies {
-            implementation(libs.sqldelight.driver.android)
+        jvmMain {
+            dependsOn(jvmShared)
+            dependencies {
+                implementation(libs.sqldelight.driver.jvm)
+                implementation(libs.pdfbox)
+            }
+        }
+        androidMain {
+            dependsOn(jvmShared)
+            dependencies {
+                implementation(libs.sqldelight.driver.android)
+            }
         }
     }
 }

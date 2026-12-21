@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.nexus.ui.documents.DocumentsScreen
 import app.nexus.ui.documents.DocumentsStore
-import app.nexus.ui.documents.PlatformFiles
 import app.nexus.ui.theme.NexusTheme
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -33,7 +32,12 @@ class DocumentsScreenTest {
     private val temporary = TemporaryCore()
     private val file = temporary.directory.resolve("rome.md").also { it.writeText("Romulus and Remus") }.toString()
     private val opened = mutableListOf<String>()
-    private val files = PlatformFiles(pick = { listOf(file) }, open = { opened += it })
+    private val files = PlatformFiles(
+        pickDocuments = { listOf(file) },
+        open = { opened += it },
+        pickImage = { null },
+        loadImage = { error("not used") },
+    )
 
     @AfterTest
     fun closeDatabase() = temporary.close()

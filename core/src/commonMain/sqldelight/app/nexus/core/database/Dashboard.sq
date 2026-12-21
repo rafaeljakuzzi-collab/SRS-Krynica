@@ -5,3 +5,9 @@ SELECT
     (SELECT count(*) FROM document WHERE deleted_at IS NULL) AS documents,
     (SELECT count(*) FROM flashcard WHERE deleted_at IS NULL) AS flashcards,
     (SELECT count(*) FROM flashcard WHERE deleted_at IS NULL AND is_suspended = 0 AND due_at <= :now) AS reviews_due;
+
+reviewTimes:
+SELECT reviewed_at FROM review ORDER BY reviewed_at DESC;
+
+dueTimes:
+SELECT due_at FROM flashcard WHERE deleted_at IS NULL AND is_suspended = 0 AND due_at <= :until;

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.nexus.core.documents.DocumentSummary
+import app.nexus.ui.PlatformFiles
 import app.nexus.ui.components.ActionMenu
 import app.nexus.ui.components.BackButton
 import app.nexus.ui.components.ItemDialog

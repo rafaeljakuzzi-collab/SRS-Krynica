@@ -6,6 +6,7 @@ sqldelight = "2.4.1"
 coroutines = "1.11.0"
 activityCompose = "1.13.1"
 pdfbox = "3.0.8"
+fsrs = "1.0.0"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-targetSdk = "37"
@@ -24,6 +25,7 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 sqldelight-driver-jvm = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 sqldelight-driver-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+fsrs = { module = "io.github.open-spaced-repetition:fsrs", version.ref = "fsrs" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 
 [plugins]

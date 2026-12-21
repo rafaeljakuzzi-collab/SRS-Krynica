@@ -13,7 +13,7 @@ enum class Destination(
     Dashboard("Dashboard", NexusIcons.Dashboard, null, "Your learning at a glance."),
     KnowledgeBase("Knowledge base", NexusIcons.Knowledge, null, "Your subjects, topics, notes and tags."),
     Documents("Documents", NexusIcons.Document, null, "Your imported files."),
-    Review("Review", NexusIcons.Review, 4, "Flashcards scheduled with FSRS."),
+    Review("Review", NexusIcons.Review, null, "Flashcards scheduled with FSRS."),
     Assistant("AI assistant", NexusIcons.Assistant, 5, "Summaries, flashcards and quizzes from your local Ollama models."),
     Learn("Learn", NexusIcons.Learn, 6, "Interactive lessons, exercises and exams."),
 }
