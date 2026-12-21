@@ -1,5 +1,6 @@
 package app.nexus.desktop
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -7,8 +8,14 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.nexus.core.openNexusCore
 import app.nexus.ui.NexusApp
+import app.nexus.ui.documents.DocumentsStore
+import app.nexus.ui.documents.PlatformFiles
 import app.nexus.ui.knowledge.KnowledgeStore
+import java.awt.Desktop
 import java.awt.Dimension
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
 import java.nio.file.Path
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
@@ -18,6 +25,8 @@ import kotlinx.coroutines.launch
 
 fun main() {
     val databaseFile = dataDirectory().resolve("nexus.db")
+    // PDFBox saves a list of the installed fonts. Its default place is the user's home folder.
+    System.setProperty("pdfbox.fontcache", databaseFile.parent.toString())
     val core = try {
         openNexusCore(databaseFile)
     } catch (failure: Exception) {
@@ -34,6 +43,7 @@ fun main() {
     core.use {
         val scope = MainScope()
         val knowledge = KnowledgeStore(core.knowledge, scope)
+        val documents = DocumentsStore(core.documents, core.knowledge, scope)
         application(exitProcessOnExit = false) {
             Window(
                 onCloseRequest = {
@@ -43,12 +53,22 @@ fun main() {
                 title = "NEXUS",
             ) {
                 window.minimumSize = Dimension(480, 480)
-                NexusApp(core.dashboard, knowledge)
+                val files = remember { PlatformFiles(pick = { pickDocuments(window) }, open = { Desktop.getDesktop().open(File(it)) }) }
+                NexusApp(core.dashboard, knowledge, documents, files)
             }
         }
         scope.cancel()
     }
     exitProcess(0)
+}
+
+private fun pickDocuments(window: Frame): List<String> {
+    val dialog = FileDialog(window, "Import documents", FileDialog.LOAD)
+    dialog.isMultipleMode = true
+    // On Windows, a pattern in the name field works as the file filter.
+    dialog.file = "*.pdf;*.docx;*.txt;*.md;*.markdown"
+    dialog.isVisible = true
+    return dialog.files.map { it.absolutePath }
 }
 
 private fun confirmClosingUnsaved(reason: String?): Boolean = JOptionPane.showConfirmDialog(

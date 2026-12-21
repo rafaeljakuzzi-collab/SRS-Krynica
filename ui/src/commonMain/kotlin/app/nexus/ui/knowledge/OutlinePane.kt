@@ -1,7 +1,6 @@
 package app.nexus.ui.knowledge
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,17 +10,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,15 +27,17 @@ import app.nexus.core.knowledge.NoteFilter
 import app.nexus.core.knowledge.SubjectOutline
 import app.nexus.core.knowledge.TagUsage
 import app.nexus.core.knowledge.TopicOutline
-import app.nexus.ui.knowledge.KnowledgeDialog.ConfirmDelete
-import app.nexus.ui.knowledge.KnowledgeDialog.EnterName
-import app.nexus.ui.navigation.NexusIcons
+import app.nexus.ui.components.ActionMenu
+import app.nexus.ui.components.ItemDialog
+import app.nexus.ui.components.ItemDialog.ConfirmDelete
+import app.nexus.ui.components.ItemDialog.EnterName
+import app.nexus.ui.components.MenuAction
 
 /** Subjects with their topics, and tags. Selecting one filters the notes. */
 @Composable
 internal fun OutlinePane(
     store: KnowledgeStore,
-    onDialog: (KnowledgeDialog) -> Unit,
+    onDialog: (ItemDialog) -> Unit,
     onSelect: (NoteFilter) -> Unit,
     modifier: Modifier,
 ) {
@@ -89,20 +84,18 @@ internal fun OutlinePane(
     }
 }
 
-private class RowAction(val label: String, val run: () -> Unit)
-
-private fun subjectActions(store: KnowledgeStore, subject: SubjectOutline, onDialog: (KnowledgeDialog) -> Unit) = listOf(
-    RowAction("Add topic") {
+private fun subjectActions(store: KnowledgeStore, subject: SubjectOutline, onDialog: (ItemDialog) -> Unit) = listOf(
+    MenuAction("Add topic") {
         onDialog(EnterName("New topic in ${subject.name}", onSave = { store.createTopic(subject.id, null, it) }))
     },
-    RowAction("Rename") {
+    MenuAction("Rename") {
         onDialog(EnterName("Rename subject", subject.name, onSave = { store.renameSubject(subject.id, it) }))
     },
-    RowAction("Delete") {
+    MenuAction("Delete") {
         onDialog(
             ConfirmDelete(
                 name = subject.name,
-                consequence = "Its topics are deleted too. Their notes are kept under Unfiled.",
+                consequence = "Its topics are deleted too. Their notes and documents are kept under Unfiled.",
                 onDelete = { store.deleteSubject(subject.id) },
             ),
         )
@@ -113,30 +106,30 @@ private fun topicActions(
     store: KnowledgeStore,
     subject: SubjectOutline,
     topic: TopicOutline,
-    onDialog: (KnowledgeDialog) -> Unit,
+    onDialog: (ItemDialog) -> Unit,
 ) = listOf(
-    RowAction("Add subtopic") {
+    MenuAction("Add subtopic") {
         onDialog(EnterName("New topic in ${topic.name}", onSave = { store.createTopic(subject.id, topic.id, it) }))
     },
-    RowAction("Rename") {
+    MenuAction("Rename") {
         onDialog(EnterName("Rename topic", topic.name, onSave = { store.renameTopic(topic.id, it) }))
     },
-    RowAction("Delete") {
+    MenuAction("Delete") {
         onDialog(
             ConfirmDelete(
                 name = topic.name,
-                consequence = "Its subtopics are deleted too. All their notes are kept under Unfiled.",
+                consequence = "Its subtopics are deleted too. All their notes and documents are kept under Unfiled.",
                 onDelete = { store.deleteTopic(topic.id) },
             ),
         )
     },
 )
 
-private fun tagActions(store: KnowledgeStore, tag: TagUsage, onDialog: (KnowledgeDialog) -> Unit) = listOf(
-    RowAction("Rename") {
+private fun tagActions(store: KnowledgeStore, tag: TagUsage, onDialog: (ItemDialog) -> Unit) = listOf(
+    MenuAction("Rename") {
         onDialog(EnterName("Rename tag", tag.name, onSave = { store.renameTag(tag.id, it) }))
     },
-    RowAction("Delete") {
+    MenuAction("Delete") {
         onDialog(
             ConfirmDelete(
                 name = tag.name,
@@ -165,7 +158,7 @@ private fun OutlineRow(
     indent: Int = 0,
     bold: Boolean = false,
     count: Long? = null,
-    actions: List<RowAction> = emptyList(),
+    actions: List<MenuAction> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -191,30 +184,5 @@ private fun OutlineRow(
             Text(count.toString(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         if (actions.isNotEmpty()) ActionMenu(label, actions)
-    }
-}
-
-@Composable
-private fun ActionMenu(itemName: String, actions: List<RowAction>) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(
-                imageVector = NexusIcons.More,
-                contentDescription = "Actions for $itemName",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            actions.forEach { action ->
-                DropdownMenuItem(
-                    text = { Text(action.label) },
-                    onClick = {
-                        open = false
-                        action.run()
-                    },
-                )
-            }
-        }
     }
 }

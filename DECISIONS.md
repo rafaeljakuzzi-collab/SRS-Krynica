@@ -45,3 +45,19 @@ A Save button needs a warning at every place where the user can leave a note. Au
 ## 11. Filtering and sorting in Kotlin
 
 SQLite compares only English letters without regard to case, so the tags "Źródła" and "źródła" would count as different. The app therefore reads the titles and previews of all notes and filters them in memory. This should be fast enough for a personal collection, but it has not been measured with thousands of notes. Names are not sorted by Polish alphabet rules yet. Searching note text should use an SQLite full-text index instead.
+
+## 12. PDFBox, but not Tika
+
+The brief suggests both. PDFBox reads PDF files. Tika would add Apache POI and many other libraries only for DOCX, whose text can be read with the XML and ZIP support in Java. That reader takes about 100 lines. Tika can be added if many more formats are needed.
+
+## 13. FTS4 for search
+
+FTS5 is newer, but Android does not guarantee that its SQLite includes it. FTS4 works on both platforms, and its `unicode61` tokenizer ignores the case of Polish letters. It finds beginnings of words, not other grammatical forms.
+
+## 14. A text viewer first
+
+The viewer shows the extracted text, because search results, page references and later the AI all work with that text. "Open original" shows the real layout in the program that Windows uses for the file.
+
+## 15. Imported files are untrusted
+
+DOCX files may not contain a DOCTYPE, so they cannot make the app read other files. The size of the unpacked XML and of every imported file is limited. Search words are quoted, so that they cannot act as search operators.

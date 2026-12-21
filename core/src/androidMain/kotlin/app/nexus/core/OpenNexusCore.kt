@@ -19,5 +19,5 @@ fun openNexusCore(context: Context): NexusCore {
             }
         },
     )
-    return NexusCore(driver, Dispatchers.IO)
+    return NexusCore(driver, Dispatchers.IO, documentFiles = null)
 }

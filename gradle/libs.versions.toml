@@ -5,6 +5,7 @@ agp = "9.5.3"
 sqldelight = "2.4.1"
 coroutines = "1.11.0"
 activityCompose = "1.13.1"
+pdfbox = "3.0.8"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
 android-targetSdk = "37"
@@ -22,6 +23,7 @@ coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", ve
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
 sqldelight-driver-jvm = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 sqldelight-driver-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 
 [plugins]

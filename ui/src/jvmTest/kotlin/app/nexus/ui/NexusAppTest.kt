@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.DashboardSummary
+import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -43,10 +44,10 @@ class NexusAppTest {
     fun `sidebar switches to the chosen section`() = runComposeUiTest {
         showApp(wide)
 
-        sidebarItem("Documents").performClick()
+        sidebarItem("Learn").performClick()
 
-        sidebarItem("Documents").assertIsSelected()
-        onNodeWithText("Planned for Phase 3").assertIsDisplayed()
+        sidebarItem("Learn").assertIsSelected()
+        onNodeWithText("Planned for Phase 6").assertIsDisplayed()
     }
 
     @Test
@@ -88,6 +89,7 @@ class NexusAppTest {
     ) = setContent {
         val scope = rememberCoroutineScope()
         val store = remember { KnowledgeStore(temporary.core.knowledge, scope) }
-        Box(Modifier.requiredSize(size)) { NexusApp(repository, store) }
+        val documents = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
+        Box(Modifier.requiredSize(size)) { NexusApp(repository, store, documents, files = null) }
     }
 }

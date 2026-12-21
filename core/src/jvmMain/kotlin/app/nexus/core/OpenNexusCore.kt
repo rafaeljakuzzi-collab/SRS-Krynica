@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.nexus.core.database.NexusDatabase
+import app.nexus.core.documents.JvmDocumentFiles
 import java.nio.file.Path
 import java.util.Properties
 import kotlin.io.path.absolute
@@ -26,7 +27,7 @@ fun openNexusCore(file: Path): NexusCore {
         driver.close()
         throw failure
     }
-    return NexusCore(driver, Dispatchers.IO)
+    return NexusCore(driver, Dispatchers.IO, JvmDocumentFiles(databaseFile.parent))
 }
 
 private fun prepareSchema(driver: SqlDriver, file: Path) {

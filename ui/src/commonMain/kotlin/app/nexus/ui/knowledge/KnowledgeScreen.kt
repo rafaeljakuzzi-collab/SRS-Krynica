@@ -1,6 +1,5 @@
 package app.nexus.ui.knowledge
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,11 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,12 +21,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.nexus.ui.components.ErrorBanner
+import app.nexus.ui.components.ItemDialog
+import app.nexus.ui.components.ItemDialogHost
 
 private val ThreePanesMinWidth = 840.dp
 
 @Composable
 internal fun KnowledgeScreen(store: KnowledgeStore) {
-    var dialog by remember { mutableStateOf<KnowledgeDialog?>(null) }
+    var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     LaunchedEffect(store) { store.refresh() }
 
     Column(Modifier.fillMaxSize()) {
@@ -42,11 +42,11 @@ internal fun KnowledgeScreen(store: KnowledgeStore) {
             }
         }
     }
-    KnowledgeDialogHost(dialog, onClose = { dialog = null })
+    ItemDialogHost(dialog, onClose = { dialog = null })
 }
 
 @Composable
-private fun ThreePanes(store: KnowledgeStore, onDialog: (KnowledgeDialog) -> Unit) {
+private fun ThreePanes(store: KnowledgeStore, onDialog: (ItemDialog) -> Unit) {
     Row(Modifier.fillMaxSize()) {
         OutlinePane(store, onDialog, onSelect = { store.select(it) }, modifier = Modifier.width(250.dp).fillMaxHeight())
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -68,7 +68,7 @@ private fun ThreePanes(store: KnowledgeStore, onDialog: (KnowledgeDialog) -> Uni
 }
 
 @Composable
-private fun SinglePane(store: KnowledgeStore, onDialog: (KnowledgeDialog) -> Unit) {
+private fun SinglePane(store: KnowledgeStore, onDialog: (ItemDialog) -> Unit) {
     var listVisible by rememberSaveable { mutableStateOf(false) }
     val note = store.openNote
     when {
@@ -83,19 +83,5 @@ private fun SinglePane(store: KnowledgeStore, onDialog: (KnowledgeDialog) -> Uni
             },
             modifier = Modifier.fillMaxSize(),
         )
-    }
-}
-
-@Composable
-private fun ErrorBanner(message: String, onDismiss: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(start = 20.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onDismiss) { Text("Dismiss") }
     }
 }

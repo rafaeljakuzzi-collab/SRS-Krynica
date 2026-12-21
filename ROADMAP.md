@@ -21,9 +21,12 @@
 
 ## Phase 3: Document import
 
-- [ ] PDF, DOCX, TXT and Markdown import
-- [ ] Text extraction, metadata and page references
-- [ ] Document viewer and search
+- [x] PDF, DOCX, TXT and Markdown import on Windows
+- [x] Text extraction, metadata and page references
+- [x] Text viewer and full-text search
+- [ ] Show PDF pages as they look on paper (the original opens in another program for now)
+- [ ] OCR for scanned documents (a future extension in the brief)
+- [ ] Import on Android (Phase 7)
 
 ## Phase 4: SRS engine
 

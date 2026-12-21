@@ -24,6 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.ui.dashboard.DashboardScreen
+import app.nexus.ui.documents.DocumentsScreen
+import app.nexus.ui.documents.DocumentsStore
+import app.nexus.ui.documents.PlatformFiles
 import app.nexus.ui.knowledge.KnowledgeScreen
 import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.navigation.Destination
@@ -33,7 +36,12 @@ import app.nexus.ui.theme.NexusTheme
 private val ExpandedSidebarMinWidth = 720.dp
 
 @Composable
-fun NexusApp(dashboard: DashboardRepository, knowledge: KnowledgeStore) {
+fun NexusApp(
+    dashboard: DashboardRepository,
+    knowledge: KnowledgeStore,
+    documents: DocumentsStore,
+    files: PlatformFiles?,
+) {
     var destination by rememberSaveable { mutableStateOf(Destination.Dashboard) }
 
     NexusTheme {
@@ -47,6 +55,7 @@ fun NexusApp(dashboard: DashboardRepository, knowledge: KnowledgeStore) {
                     when (destination) {
                         Destination.Dashboard -> ScrollingScreen(destination, expanded) { DashboardScreen(dashboard) }
                         Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
+                        Destination.Documents -> DocumentsScreen(documents, files)
                         else -> ScrollingScreen(destination, expanded) {
                             destination.plannedPhase?.let { PlannedNotice(it) }
                         }

@@ -8,7 +8,7 @@ androidApp ──┘
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines |
+| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines, PDFBox (Windows only) |
 | `ui` | Theme, sidebar and screens, shared by both platforms. | `core`, Compose Multiplatform |
 | `desktopApp` | Windows entry point: chooses the data folder, opens the database, shows the window. | `ui` |
 | `androidApp` | Android entry point: opens the database, shows the activity. | `ui` |
@@ -30,9 +30,19 @@ SQLDelight is not exposed outside `core`. Screens see plain Kotlin types.
 
 `KnowledgeStore` in `ui` holds the state of the screen. The entry points create it, so it outlives the screen and, on Android, a rotation. It saves an edited note after a pause of 0.4 seconds, and always before another note replaces it. The entry points call `flush` when the app closes or goes to the background. If a save fails, the text stays open and a message explains why.
 
+## Documents
+
+`DocumentRepository` in `core` imports, stores and searches documents. `DocumentFiles` is the part that differs between platforms: it reads a file, extracts its text and keeps a copy. Only Windows has an implementation, `JvmDocumentFiles`. Android passes null, and its screen says that importing is not available.
+
+An import reads the whole file first, so a file that cannot be read leaves nothing behind. The copy and the database rows are then stored together: if the database fails, the copy is removed.
+
+The text is stored in parts of at most 2,000 characters, and a part never spans two PDF pages. Later phases can refer to a part as the source of a flashcard or question.
+
+`DocumentsStore` in `ui` holds the state of the screen. `PlatformFiles` gives it the system's file picker and a way to open the original. `ActionQueue` runs the actions of a screen one after another and is shared with `KnowledgeStore`.
+
 ## Navigation
 
-`Destination` lists the sidebar sections, and `NexusApp` holds the selected one. The sidebar shows labels in windows at least 720 dp wide and only icons in narrower ones. The Knowledge base shows three panes when there is room, and one at a time otherwise.
+`Destination` lists the sidebar sections, and `NexusApp` holds the selected one. The sidebar shows labels in windows at least 720 dp wide and only icons in narrower ones. The Knowledge base and Documents show their panes side by side when there is room, and one at a time otherwise.
 
 ## Planned
 

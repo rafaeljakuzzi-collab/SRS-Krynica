@@ -7,8 +7,9 @@ The schema is defined only by the migrations in `core/src/commonMain/sqldelight/
 | `1.sqm` | 1 to 2 | Knowledge base and documents |
 | `2.sqm` | 2 to 3 | Learning material and review history |
 | `3.sqm` | 3 to 4 | Achievements and the sync change log |
+| `4.sqm` | 4 to 5 | Full-text search in documents |
 
-The current version is 4. Version 1 is an empty database.
+The current version is 5. Version 1 is an empty database.
 
 ## Conventions
 
@@ -18,9 +19,15 @@ The current version is 4. Version 1 is an empty database.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-The app writes to `subject`, `topic`, `note`, `tag` and `note_tag`. The other tables are still empty. Phase 2 needed no migration.
+The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document` and `document_chunk`. The other tables are still empty.
 
-When a topic is deleted, `topic_id` of its notes is set to null. When concepts, documents and lessons get their screens, deleting a topic must handle them too.
+When a topic is deleted, `topic_id` of its notes and documents is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
+
+## Document search
+
+`document_search` is an FTS4 table with a copy of each part's text. A trigger fills it when a row is added to `document_chunk`. There is no trigger for changes, because the text of a part is never edited. If that changes, the index must be updated too.
+
+Deleting a document deletes the stored file, but its text stays in the database and is left out of search results.
 
 ## Tables
 
@@ -49,6 +56,6 @@ Multiple-choice options are not modelled yet. They will be added by a migration 
 
 ## Changing the schema
 
-1. Add the next numbered file, such as `4.sqm`. Never edit a migration that a real database has already used.
+1. Add the next numbered file, such as `5.sqm`. Never edit a migration that a real database has already used.
 2. Run `.\dev.cmd :core:jvmTest`. The tests upgrade a database from every older version, compare the result with a new database, and check that existing data is still there.
 3. Update this document.

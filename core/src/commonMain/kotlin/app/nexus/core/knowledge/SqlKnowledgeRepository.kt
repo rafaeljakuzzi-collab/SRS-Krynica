@@ -143,6 +143,7 @@ internal class SqlKnowledgeRepository(
 
     private fun removeTopic(id: String, now: Long) {
         queries.unfileNotesOfTopic(now, id)
+        database.documentsQueries.unfileDocumentsOfTopic(now, id)
         queries.deleteTopic(now, id).requireChanged(id)
     }
 

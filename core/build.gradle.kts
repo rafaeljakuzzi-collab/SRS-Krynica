@@ -26,12 +26,13 @@ kotlin {
             api(libs.coroutines.core)
             implementation(libs.sqldelight.runtime)
         }
-        commonTest.dependencies {
+        jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
         }
         jvmMain.dependencies {
             implementation(libs.sqldelight.driver.jvm)
+            implementation(libs.pdfbox)
         }
         androidMain.dependencies {
             implementation(libs.sqldelight.driver.android)

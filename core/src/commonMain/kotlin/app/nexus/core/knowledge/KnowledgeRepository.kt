@@ -41,13 +41,13 @@ interface KnowledgeRepository {
     suspend fun createSubject(name: String): String
     suspend fun renameSubject(id: String, name: String)
 
-    /** Also deletes the topics of the subject. Their notes are kept without a topic. */
+    /** Also deletes the topics of the subject. Their notes and documents are kept without a topic. */
     suspend fun deleteSubject(id: String)
 
     suspend fun createTopic(subjectId: String, parentTopicId: String?, name: String): String
     suspend fun renameTopic(id: String, name: String)
 
-    /** Also deletes the subtopics. The notes are kept without a topic. */
+    /** Also deletes the subtopics. The notes and documents are kept without a topic. */
     suspend fun deleteTopic(id: String)
 
     /** Most recently changed first. */

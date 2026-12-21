@@ -1,0 +1,51 @@
+liveDocuments:
+SELECT id, topic_id, title, file_name, media_type, size_bytes, author, page_count, created_at
+FROM document
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC, id;
+
+liveDocumentByHash:
+SELECT id, title FROM document WHERE sha256 = :sha256 AND deleted_at IS NULL LIMIT 1;
+
+liveDocumentStoragePath:
+SELECT storage_path FROM document WHERE id = :id AND deleted_at IS NULL;
+
+insertDocument:
+INSERT INTO document(
+    id, title, file_name, media_type, storage_path, size_bytes, sha256, author, page_count, created_at, updated_at
+) VALUES (:id, :title, :fileName, :mediaType, :storagePath, :sizeBytes, :sha256, :author, :pageCount, :now, :now);
+
+renameDocument:
+UPDATE document SET title = :title, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+moveDocument:
+UPDATE document SET topic_id = :topicId, updated_at = :now, version = version + 1
+WHERE id = :id AND deleted_at IS NULL;
+
+unfileDocumentsOfTopic:
+UPDATE document SET topic_id = NULL, updated_at = :now, version = version + 1
+WHERE topic_id = :topicId AND deleted_at IS NULL;
+
+deleteDocument:
+UPDATE document SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+documentChunks:
+SELECT id, position, page_number, content FROM document_chunk WHERE document_id = :documentId ORDER BY position;
+
+insertChunk:
+INSERT INTO document_chunk(id, document_id, position, page_number, content, created_at, updated_at)
+VALUES (:id, :documentId, :position, :pageNumber, :content, :now, :now);
+
+searchDocuments:
+SELECT
+    document.id AS document_id,
+    document.title,
+    document_chunk.position,
+    document_chunk.page_number,
+    snippet(document_search, '', '', '…', -1, 20) AS excerpt
+FROM document_search
+JOIN document_chunk ON document_chunk.id = document_search.chunk_id
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_search MATCH :query AND document.deleted_at IS NULL
+ORDER BY document.title, document.id, document_chunk.position
+LIMIT :limit;

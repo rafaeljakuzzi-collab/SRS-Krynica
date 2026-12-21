@@ -12,8 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nexus.core.knowledge.NoteSummary
-import app.nexus.ui.navigation.NexusIcons
+import app.nexus.ui.components.BackButton
 
 @Composable
 internal fun NoteListPane(store: KnowledgeStore, onBack: (() -> Unit)?, modifier: Modifier) {
@@ -88,12 +86,5 @@ private fun NoteRow(note: NoteSummary, selected: Boolean, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-internal fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(NexusIcons.Back, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

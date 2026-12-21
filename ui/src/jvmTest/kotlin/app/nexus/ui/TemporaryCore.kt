@@ -9,7 +9,7 @@ import kotlin.io.path.deleteRecursively
 
 /** A real database in a temporary folder. */
 internal class TemporaryCore : AutoCloseable {
-    private val directory: Path = createTempDirectory("nexus-ui-test")
+    val directory: Path = createTempDirectory("nexus-ui-test")
     val core: NexusCore = openNexusCore(directory.resolve("nexus.db"))
 
     @OptIn(ExperimentalPathApi::class)

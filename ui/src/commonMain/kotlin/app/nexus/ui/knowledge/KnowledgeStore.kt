@@ -9,13 +9,11 @@ import app.nexus.core.knowledge.NoteFilter
 import app.nexus.core.knowledge.NoteSummary
 import app.nexus.core.knowledge.SubjectOutline
 import app.nexus.core.knowledge.TagUsage
-import kotlin.coroutines.cancellation.CancellationException
+import app.nexus.ui.components.ActionQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 private const val AUTOSAVE_DELAY_MS = 400L
 
@@ -36,10 +34,9 @@ class KnowledgeStore(private val repository: KnowledgeRepository, private val sc
     /** The note in the editor, including text that is not saved yet. */
     var openNote by mutableStateOf<Note?>(null)
         private set
-    var error by mutableStateOf<String?>(null)
-        private set
+    val error: String? get() = actions.error
 
-    private val actions = Mutex()
+    private val actions = ActionQueue(scope, ::reload)
     private var savedText: Pair<String, String>? = null
     private var autosave: Job? = null
 
@@ -47,23 +44,23 @@ class KnowledgeStore(private val repository: KnowledgeRepository, private val sc
         refresh()
     }
 
-    fun refresh(): Job = launchAction {}
+    fun refresh(): Job = actions.launch {}
 
-    fun select(newFilter: NoteFilter): Job = launchAction { filter = newFilter }
+    fun select(newFilter: NoteFilter): Job = actions.launch { filter = newFilter }
 
-    fun createSubject(name: String): Job = launchAction { repository.createSubject(name) }
-    fun renameSubject(id: String, name: String): Job = launchAction { repository.renameSubject(id, name) }
-    fun deleteSubject(id: String): Job = launchAction { repository.deleteSubject(id) }
+    fun createSubject(name: String): Job = actions.launch { repository.createSubject(name) }
+    fun renameSubject(id: String, name: String): Job = actions.launch { repository.renameSubject(id, name) }
+    fun deleteSubject(id: String): Job = actions.launch { repository.deleteSubject(id) }
 
     fun createTopic(subjectId: String, parentTopicId: String?, name: String): Job =
-        launchAction { repository.createTopic(subjectId, parentTopicId, name) }
-    fun renameTopic(id: String, name: String): Job = launchAction { repository.renameTopic(id, name) }
-    fun deleteTopic(id: String): Job = launchAction { repository.deleteTopic(id) }
+        actions.launch { repository.createTopic(subjectId, parentTopicId, name) }
+    fun renameTopic(id: String, name: String): Job = actions.launch { repository.renameTopic(id, name) }
+    fun deleteTopic(id: String): Job = actions.launch { repository.deleteTopic(id) }
 
-    fun renameTag(id: String, name: String): Job = launchAction { repository.renameTag(id, name) }
-    fun deleteTag(id: String): Job = launchAction { repository.deleteTag(id) }
+    fun renameTag(id: String, name: String): Job = actions.launch { repository.renameTag(id, name) }
+    fun deleteTag(id: String): Job = actions.launch { repository.deleteTag(id) }
 
-    fun createNote(): Job = launchAction {
+    fun createNote(): Job = actions.launch {
         // Saved first, so that a failure does not leave an extra empty note behind.
         saveOpenNote()
         val note = repository.createNote((filter as? NoteFilter.InTopic)?.topicId)
@@ -71,48 +68,29 @@ class KnowledgeStore(private val repository: KnowledgeRepository, private val sc
         replaceOpenNote(note)
     }
 
-    fun openNote(id: String): Job = launchAction { replaceOpenNote(repository.note(id)) }
+    fun openNote(id: String): Job = actions.launch { replaceOpenNote(repository.note(id)) }
 
-    fun closeNote(): Job = launchAction { replaceOpenNote(null) }
+    fun closeNote(): Job = actions.launch { replaceOpenNote(null) }
 
-    fun deleteNote(id: String): Job = launchAction { repository.deleteNote(id) }
+    fun deleteNote(id: String): Job = actions.launch { repository.deleteNote(id) }
 
-    fun moveOpenNote(topicId: String?): Job = launchAction { openNote?.let { repository.moveNote(it.id, topicId) } }
+    fun moveOpenNote(topicId: String?): Job = actions.launch { openNote?.let { repository.moveNote(it.id, topicId) } }
 
-    fun setNoteTags(names: List<String>): Job = launchAction { openNote?.let { repository.setNoteTags(it.id, names) } }
+    fun setNoteTags(names: List<String>): Job = actions.launch { openNote?.let { repository.setNoteTags(it.id, names) } }
 
     fun editNote(title: String, body: String) {
         openNote = openNote?.copy(title = title, body = body) ?: return
         autosave?.cancel()
         autosave = scope.launch {
             delay(AUTOSAVE_DELAY_MS)
-            launchAction { saveOpenNote() }
+            actions.launch { saveOpenNote() }
         }
     }
 
     /** Saves pending text now. Returns false, and sets [error], when that fails. */
-    suspend fun flush(): Boolean = actions.withLock { reportingErrors { saveOpenNote() } }
+    suspend fun flush(): Boolean = actions.run { saveOpenNote() }
 
-    fun dismissError() {
-        error = null
-    }
-
-    private fun launchAction(action: suspend () -> Unit): Job = scope.launch {
-        actions.withLock {
-            reportingErrors(action)
-            reportingErrors { reload() }
-        }
-    }
-
-    private suspend fun reportingErrors(action: suspend () -> Unit): Boolean = try {
-        action()
-        true
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        error = failure.message ?: failure.toString()
-        false
-    }
+    fun dismissError() = actions.dismissError()
 
     /** Nothing can be typed between the last save and the switch, because neither suspends. */
     private suspend fun replaceOpenNote(note: Note?) {

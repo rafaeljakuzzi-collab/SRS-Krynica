@@ -3,6 +3,7 @@ package app.nexus.android
 import android.app.Application
 import app.nexus.core.NexusCore
 import app.nexus.core.openNexusCore
+import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -12,4 +13,5 @@ class NexusApplication : Application() {
     val scope: CoroutineScope = MainScope()
     val core: NexusCore by lazy { openNexusCore(this) }
     val knowledge: KnowledgeStore by lazy { KnowledgeStore(core.knowledge, scope) }
+    val documents: DocumentsStore by lazy { DocumentsStore(core.documents, core.knowledge, scope) }
 }

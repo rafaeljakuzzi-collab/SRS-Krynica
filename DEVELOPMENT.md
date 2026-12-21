@@ -51,3 +51,4 @@ Open the project folder. In the Gradle settings, set the Gradle user home to the
 - There is no Windows installer. Building one needs `jpackage`, which the JDK in Android Studio does not include.
 - The Android app has been built but not run.
 - On Android, no backup is made before a migration.
+- Document import was tested with generated files, not with a large collection of real ones.

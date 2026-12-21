@@ -1,0 +1,11 @@
+-- Full-text search in documents. FTS4 is used because Android does not guarantee FTS5.
+
+CREATE VIRTUAL TABLE document_search USING fts4(chunk_id, content, notindexed=chunk_id, tokenize=unicode61);
+
+INSERT INTO document_search(chunk_id, content) SELECT id, content FROM document_chunk;
+
+CREATE TRIGGER document_chunk_added AFTER INSERT ON document_chunk BEGIN
+    INSERT INTO document_search(chunk_id, content) VALUES (new.id, new.content);
+END;
+
+CREATE INDEX document_sha256 ON document(sha256);

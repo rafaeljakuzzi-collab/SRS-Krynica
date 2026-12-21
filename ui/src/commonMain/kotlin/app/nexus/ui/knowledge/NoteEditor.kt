@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -32,17 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nexus.core.knowledge.Note
-import app.nexus.core.knowledge.SubjectOutline
-import app.nexus.ui.navigation.NexusIcons
+import app.nexus.ui.components.BackButton
+import app.nexus.ui.components.ItemDialog
+import app.nexus.ui.components.NexusIcons
+import app.nexus.ui.components.TopicPicker
 
 @Composable
 internal fun NoteEditor(
     store: KnowledgeStore,
     note: Note,
-    onDialog: (KnowledgeDialog) -> Unit,
+    onDialog: (ItemDialog) -> Unit,
     onBack: (() -> Unit)?,
 ) {
     // A new set of fields for each note, so that undo cannot bring back text of another one.
@@ -56,7 +55,7 @@ internal fun NoteEditor(
                 TextButton(
                     onClick = {
                         onDialog(
-                            KnowledgeDialog.ConfirmDelete(
+                            ItemDialog.ConfirmDelete(
                                 name = note.title.ifBlank { "Untitled" },
                                 consequence = "The note is removed from all lists.",
                                 onDelete = { store.deleteNote(note.id) },
@@ -82,32 +81,6 @@ internal fun NoteEditor(
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
-        }
-    }
-}
-
-@Composable
-private fun TopicPicker(outline: List<SubjectOutline>, topicId: String?, onPick: (String?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val paths = outline.flatMap { subject -> subject.topics.map { it.id to "${subject.name} / ${it.name}" } }
-    Box {
-        TextButton(onClick = { open = true }) {
-            Text(
-                text = paths.find { it.first == topicId }?.second ?: "Unfiled",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            (listOf(null to "Unfiled") + paths).forEach { (id, path) ->
-                DropdownMenuItem(
-                    text = { Text(path) },
-                    onClick = {
-                        open = false
-                        onPick(id)
-                    },
-                )
-            }
         }
     }
 }

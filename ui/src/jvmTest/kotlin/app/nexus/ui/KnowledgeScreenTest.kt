@@ -78,7 +78,7 @@ class KnowledgeScreenTest {
         click(hasContentDescription("Actions for History"))
         click(hasText("Delete"))
         assertEquals(1, runBlocking { repository.outline() }.size)
-        await(hasText("notes are kept", substring = true)).assertIsDisplayed()
+        await(hasText("kept under Unfiled", substring = true)).assertIsDisplayed()
         click(hasText("Delete"))
 
         waitUntil(timeoutMillis = 5_000) { runBlocking { repository.outline() }.isEmpty() }
