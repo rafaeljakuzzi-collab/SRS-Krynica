@@ -3,8 +3,13 @@ package app.nexus.android
 import android.app.Application
 import app.nexus.core.NexusCore
 import app.nexus.core.openNexusCore
+import app.nexus.ui.knowledge.KnowledgeStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
 
+/** Holds what every activity shares, so that rotating the screen keeps the database and the open note. */
 class NexusApplication : Application() {
-    /** Shared by every activity, so that rotating the screen does not reopen the database. */
+    val scope: CoroutineScope = MainScope()
     val core: NexusCore by lazy { openNexusCore(this) }
+    val knowledge: KnowledgeStore by lazy { KnowledgeStore(core.knowledge, scope) }
 }

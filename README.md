@@ -2,7 +2,7 @@
 
 A personal, offline-first app for learning and knowledge management. It is planned to combine notes, documents, spaced repetition and local AI, on Windows and Android.
 
-**Status:** Phase 1 (foundation). The app opens a window with a sidebar and a Dashboard that reads real counts from a local SQLite database. The other sections are placeholders. See [ROADMAP.md](ROADMAP.md).
+**Status:** Phase 2 (knowledge base). You can organize notes in subjects and nested topics, tag them, and filter them. Notes save themselves as you type. The Dashboard shows counts from the local database. Documents, Review, AI assistant and Learn are placeholders. See [ROADMAP.md](ROADMAP.md).
 
 ## Run the Windows app
 

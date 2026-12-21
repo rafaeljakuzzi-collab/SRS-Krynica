@@ -12,13 +12,15 @@ The current version is 4. Version 1 is an empty database.
 
 ## Conventions
 
-- `id` is text, meant for a UUID created by the app.
+- `id` is a UUID created by the app, stored as text.
 - Times are UTC epoch milliseconds.
-- `version` starts at 1 and is meant to increase with every change, for conflict detection.
+- `version` starts at 1 and increases with every change, for conflict detection.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-Phase 1 only reads from these tables. The code that creates UUIDs and raises `version` arrives with the first editing screens in Phase 2.
+The app writes to `subject`, `topic`, `note`, `tag` and `note_tag`. The other tables are still empty. Phase 2 needed no migration.
+
+When a topic is deleted, `topic_id` of its notes is set to null. When concepts, documents and lessons get their screens, deleting a topic must handle them too.
 
 ## Tables
 

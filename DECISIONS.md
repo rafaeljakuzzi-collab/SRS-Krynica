@@ -33,3 +33,15 @@ The sidebar needs only a selected section, held in one state value. A navigation
 ## 8. Unbuilt features are labelled
 
 Sections and Dashboard cards that do not work yet say which phase they belong to. The app never shows invented progress.
+
+## 9. Notes survive the deletion of their topic
+
+Deleting a subject or topic also deletes the topics below it, but moves their notes to Unfiled. Deleting the notes as well would make it too easy to lose writing by accident.
+
+## 10. Autosave instead of a Save button
+
+A Save button needs a warning at every place where the user can leave a note. Autosave needs only a flush when a note or the app closes. It waits for a short pause in typing, so that `version` does not increase with every key.
+
+## 11. Filtering and sorting in Kotlin
+
+SQLite compares only English letters without regard to case, so the tags "Źródła" and "źródła" would count as different. The app therefore reads the titles and previews of all notes and filters them in memory. This should be fast enough for a personal collection, but it has not been measured with thousands of notes. Names are not sorted by Polish alphabet rules yet. Searching note text should use an SQLite full-text index instead.

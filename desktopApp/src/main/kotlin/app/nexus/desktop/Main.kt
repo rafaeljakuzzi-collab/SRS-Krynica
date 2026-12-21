@@ -7,10 +7,14 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.nexus.core.openNexusCore
 import app.nexus.ui.NexusApp
+import app.nexus.ui.knowledge.KnowledgeStore
 import java.awt.Dimension
 import java.nio.file.Path
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 fun main() {
     val databaseFile = dataDirectory().resolve("nexus.db")
@@ -28,19 +32,32 @@ fun main() {
     }
 
     core.use {
+        val scope = MainScope()
+        val knowledge = KnowledgeStore(core.knowledge, scope)
         application(exitProcessOnExit = false) {
             Window(
-                onCloseRequest = ::exitApplication,
+                onCloseRequest = {
+                    scope.launch { if (knowledge.flush() || confirmClosingUnsaved(knowledge.error)) exitApplication() }
+                },
                 state = rememberWindowState(size = DpSize(1200.dp, 800.dp)),
                 title = "NEXUS",
             ) {
                 window.minimumSize = Dimension(480, 480)
-                NexusApp(core.dashboard)
+                NexusApp(core.dashboard, knowledge)
             }
         }
+        scope.cancel()
     }
     exitProcess(0)
 }
+
+private fun confirmClosingUnsaved(reason: String?): Boolean = JOptionPane.showConfirmDialog(
+    null,
+    "The open note could not be saved: $reason\nClose NEXUS and lose the latest changes?",
+    "NEXUS",
+    JOptionPane.YES_NO_OPTION,
+    JOptionPane.WARNING_MESSAGE,
+) == JOptionPane.YES_OPTION
 
 /** NEXUS_DATA_DIR overrides the normal Windows location for application data. */
 private fun dataDirectory(): Path {

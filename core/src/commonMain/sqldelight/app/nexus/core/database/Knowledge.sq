@@ -1,0 +1,89 @@
+liveSubjects:
+SELECT id, name FROM subject WHERE deleted_at IS NULL;
+
+insertSubject:
+INSERT INTO subject(id, name, created_at, updated_at) VALUES (:id, :name, :now, :now);
+
+renameSubject:
+UPDATE subject SET name = :name, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+deleteSubject:
+UPDATE subject SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+liveTopics:
+SELECT id, subject_id, parent_topic_id, name FROM topic WHERE deleted_at IS NULL;
+
+insertTopic:
+INSERT INTO topic(id, subject_id, parent_topic_id, name, created_at, updated_at)
+VALUES (:id, :subjectId, :parentTopicId, :name, :now, :now);
+
+renameTopic:
+UPDATE topic SET name = :name, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+deleteTopic:
+UPDATE topic SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+liveNotes:
+SELECT id, topic_id, title, substr(body, 1, 200) AS preview, updated_at
+FROM note
+WHERE deleted_at IS NULL
+ORDER BY updated_at DESC, id;
+
+liveNote:
+SELECT id, topic_id, title, body FROM note WHERE id = :id AND deleted_at IS NULL;
+
+insertNote:
+INSERT INTO note(id, topic_id, title, body, created_at, updated_at) VALUES (:id, :topicId, '', '', :now, :now);
+
+updateNote:
+UPDATE note SET title = :title, body = :body, updated_at = :now, version = version + 1
+WHERE id = :id AND deleted_at IS NULL;
+
+moveNote:
+UPDATE note SET topic_id = :topicId, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+unfileNotesOfTopic:
+UPDATE note SET topic_id = NULL, updated_at = :now, version = version + 1
+WHERE topic_id = :topicId AND deleted_at IS NULL;
+
+deleteNote:
+UPDATE note SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+liveTags:
+SELECT
+    tag.id,
+    tag.name,
+    (
+        SELECT count(*)
+        FROM note_tag
+        JOIN note ON note.id = note_tag.note_id
+        WHERE note_tag.tag_id = tag.id AND note_tag.deleted_at IS NULL AND note.deleted_at IS NULL
+    ) AS note_count
+FROM tag
+WHERE tag.deleted_at IS NULL;
+
+insertTag:
+INSERT INTO tag(id, name, created_at, updated_at) VALUES (:id, :name, :now, :now);
+
+renameTag:
+UPDATE tag SET name = :name, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+deleteTag:
+UPDATE tag SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+liveNoteTags:
+SELECT note_tag.note_id, note_tag.tag_id, tag.name
+FROM note_tag
+JOIN tag ON tag.id = note_tag.tag_id
+WHERE note_tag.deleted_at IS NULL AND tag.deleted_at IS NULL;
+
+restoreNoteTag:
+UPDATE note_tag SET deleted_at = NULL, updated_at = :now, version = version + 1
+WHERE note_id = :noteId AND tag_id = :tagId;
+
+insertNoteTag:
+INSERT INTO note_tag(note_id, tag_id, created_at, updated_at) VALUES (:noteId, :tagId, :now, :now);
+
+deleteNoteTag:
+UPDATE note_tag SET deleted_at = :now, updated_at = :now, version = version + 1
+WHERE note_id = :noteId AND tag_id = :tagId AND deleted_at IS NULL;

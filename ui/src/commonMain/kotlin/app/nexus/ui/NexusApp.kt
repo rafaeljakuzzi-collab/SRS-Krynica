@@ -2,9 +2,11 @@ package app.nexus.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -22,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.ui.dashboard.DashboardScreen
+import app.nexus.ui.knowledge.KnowledgeScreen
+import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.navigation.Destination
 import app.nexus.ui.navigation.Sidebar
 import app.nexus.ui.theme.NexusTheme
@@ -29,7 +33,7 @@ import app.nexus.ui.theme.NexusTheme
 private val ExpandedSidebarMinWidth = 720.dp
 
 @Composable
-fun NexusApp(dashboard: DashboardRepository) {
+fun NexusApp(dashboard: DashboardRepository, knowledge: KnowledgeStore) {
     var destination by rememberSaveable { mutableStateOf(Destination.Dashboard) }
 
     NexusTheme {
@@ -39,19 +43,31 @@ fun NexusApp(dashboard: DashboardRepository) {
             val expanded = maxWidth >= ExpandedSidebarMinWidth
             Row(Modifier.fillMaxSize()) {
                 Sidebar(destination, expanded, onSelect = { destination = it })
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(if (expanded) 32.dp else 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    ScreenHeader(destination)
-                    val phase = destination.plannedPhase
-                    if (phase == null) DashboardScreen(dashboard) else PlannedNotice(phase)
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    when (destination) {
+                        Destination.Dashboard -> ScrollingScreen(destination, expanded) { DashboardScreen(dashboard) }
+                        Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
+                        else -> ScrollingScreen(destination, expanded) {
+                            destination.plannedPhase?.let { PlannedNotice(it) }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ScrollingScreen(destination: Destination, expanded: Boolean, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(if (expanded) 32.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        ScreenHeader(destination)
+        content()
     }
 }
 

@@ -10,7 +10,7 @@ enum class Destination(
     val description: String,
 ) {
     Dashboard("Dashboard", NexusIcons.Dashboard, null, "Your learning at a glance."),
-    KnowledgeBase("Knowledge base", NexusIcons.Knowledge, 2, "Subjects, topics, notes and the links between concepts."),
+    KnowledgeBase("Knowledge base", NexusIcons.Knowledge, null, "Your subjects, topics, notes and tags."),
     Documents("Documents", NexusIcons.Document, 3, "Import PDF, DOCX, Markdown and text files, and search them."),
     Review("Review", NexusIcons.Review, 4, "Flashcards scheduled with FSRS."),
     Assistant("AI assistant", NexusIcons.Assistant, 5, "Summaries, flashcards and quizzes from your local Ollama models."),

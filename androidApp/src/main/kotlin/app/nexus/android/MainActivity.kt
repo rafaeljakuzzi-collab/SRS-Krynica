@@ -5,12 +5,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.nexus.ui.NexusApp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val nexus get() = application as NexusApplication
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val core = (application as NexusApplication).core
-        setContent { NexusApp(core.dashboard) }
+        setContent { NexusApp(nexus.core.dashboard, nexus.knowledge) }
+    }
+
+    /** Android may end the process at any time after this. */
+    override fun onStop() {
+        super.onStop()
+        nexus.scope.launch { nexus.knowledge.flush() }
     }
 }

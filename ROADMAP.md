@@ -12,8 +12,12 @@
 
 ## Phase 2: Knowledge base
 
-- [ ] Subjects, topics, notes and tags: create, edit and delete
-- [ ] Concepts and links between them
+- [x] Subjects and nested topics: create, rename and delete
+- [x] Notes: create, edit with autosave, move and delete
+- [x] Tags: add, remove, rename and delete
+- [x] Filter notes by subject, topic or tag
+- [ ] Concepts and links between them (in the brief's module list, but not in its Phase 2 list)
+- [ ] Restore deleted items (the rows are kept, but there is no screen for it)
 
 ## Phase 3: Document import
 
