@@ -34,10 +34,12 @@ import app.nexus.core.flashcards.Choice
 import app.nexus.ui.PlatformFiles
 import app.nexus.ui.components.BackButton
 import app.nexus.ui.components.TopicPicker
+import app.nexus.ui.language.LocalStrings
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFiles?) {
+    val strings = LocalStrings.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp).widthIn(max = 720.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -49,20 +51,20 @@ internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFile
         TypeChips(store, draft, imagesAvailable = store.canAddImages && files != null)
         if (draft.type == CardType.IMAGE) ImageField(store, draft, files)
         TextArea(
-            label = if (draft.type == CardType.IMAGE) "Question (optional)" else "Question",
+            label = if (draft.type == CardType.IMAGE) strings.questionOptional else strings.question,
             value = draft.front,
             onChange = { store.edit { copy(front = it) } },
         )
         when (draft.type) {
             CardType.TRUE_FALSE -> TrueOrFalse(draft.back, onChange = { store.edit { copy(back = it) } })
-            CardType.FILL_IN -> Muted("Put each answer in double braces: Rome was founded in {{753 BC}}.")
+            CardType.FILL_IN -> Muted(strings.gapHint)
             CardType.MULTIPLE_CHOICE -> ChoiceFields(draft.choices, onChange = { store.edit { copy(choices = it) } })
             else -> Unit
         }
         if (draft.type != CardType.TRUE_FALSE) {
             val optional = draft.type == CardType.FILL_IN || draft.type == CardType.MULTIPLE_CHOICE
             TextArea(
-                label = if (optional) "Explanation (optional)" else "Answer",
+                label = if (optional) strings.explanationOptional else strings.answer,
                 value = draft.back,
                 onChange = { store.edit { copy(back = it) } },
             )
@@ -77,13 +79,13 @@ internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFile
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(checked = draft.alsoReversed, onCheckedChange = null, Modifier.padding(12.dp))
-                Text("Also create a card in the other direction", color = MaterialTheme.colorScheme.onBackground)
+                Text(strings.alsoReversed, color = MaterialTheme.colorScheme.onBackground)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { store.save(addAnother = false) }) { Text("Save") }
+            Button(onClick = { store.save(addAnother = false) }) { Text(strings.save) }
             if (draft.id == null) {
-                OutlinedButton(onClick = { store.save(addAnother = true) }) { Text("Save and add another") }
+                OutlinedButton(onClick = { store.save(addAnother = true) }) { Text(strings.saveAndAddAnother) }
             }
         }
     }
@@ -92,12 +94,13 @@ internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFile
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TypeChips(store: CardsStore, draft: CardDraft, imagesAvailable: Boolean) {
+    val strings = LocalStrings.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CardType.entries.filter { it != CardType.IMAGE || imagesAvailable || draft.type == it }.forEach { type ->
             FilterChip(
                 selected = type == draft.type,
                 onClick = { store.edit { withType(type) } },
-                label = { Text(type.label) },
+                label = { Text(strings.label(type)) },
             )
         }
     }
@@ -123,18 +126,20 @@ private fun TextArea(label: String, value: String, onChange: (String) -> Unit) {
 
 @Composable
 private fun ImageField(store: CardsStore, draft: CardDraft, files: PlatformFiles?) {
+    val strings = LocalStrings.current
     draft.imagePath?.let { CardImage(it, files) }
     if (files != null) {
         OutlinedButton(
-            onClick = { files.pickImage()?.let { path -> store.edit { copy(imagePath = path) } } },
-        ) { Text(if (draft.imagePath == null) "Choose image" else "Change image") }
+            onClick = { files.pickImage(strings.chooseImageTitle)?.let { path -> store.edit { copy(imagePath = path) } } },
+        ) { Text(if (draft.imagePath == null) strings.chooseImage else strings.changeImage) }
     }
 }
 
 @Composable
 private fun TrueOrFalse(answer: String, onChange: (String) -> Unit) {
+    val strings = LocalStrings.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        listOf("true" to "True", "false" to "False").forEach { (value, label) ->
+        listOf("true" to strings.trueChoice, "false" to strings.falseChoice).forEach { (value, label) ->
             Row(
                 modifier = Modifier.selectable(answer == value, role = Role.RadioButton, onClick = { onChange(value) }),
                 verticalAlignment = Alignment.CenterVertically,
@@ -148,23 +153,24 @@ private fun TrueOrFalse(answer: String, onChange: (String) -> Unit) {
 
 @Composable
 private fun ChoiceFields(choices: List<Choice>, onChange: (List<Choice>) -> Unit) {
+    val strings = LocalStrings.current
     fun replace(position: Int, choice: Choice) = onChange(choices.mapIndexed { i, old -> if (i == position) choice else old })
-    Muted("Tick every correct choice.")
+    Muted(strings.tickCorrect)
     choices.forEachIndexed { position, choice ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
                 checked = choice.isCorrect,
                 onCheckedChange = { replace(position, choice.copy(isCorrect = it)) },
-                modifier = Modifier.semantics { contentDescription = "Choice ${position + 1} is correct" },
+                modifier = Modifier.semantics { contentDescription = strings.choiceIsCorrect(position + 1) },
             )
             OutlinedTextField(
                 value = choice.text,
                 onValueChange = { replace(position, choice.copy(text = it)) },
-                label = { Text("Choice ${position + 1}") },
+                label = { Text(strings.choice(position + 1)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
         }
     }
-    TextButton(onClick = { onChange(choices + Choice("", isCorrect = false)) }) { Text("Add choice") }
+    TextButton(onClick = { onChange(choices + Choice("", isCorrect = false)) }) { Text(strings.addChoice) }
 }

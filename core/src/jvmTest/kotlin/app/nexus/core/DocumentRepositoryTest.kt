@@ -125,7 +125,7 @@ class DocumentRepositoryTest {
     fun `explains that a PDF needs a password`() = runBlocking {
         val result = documents.import(source.resolve("locked.pdf").writePdf("secret", password = "x").toString())
 
-        assertTrue("password" in assertIs<ImportResult.Failed>(result).reason)
+        assertEquals(Problem.PDF_PASSWORD, assertIs<ProblemException>(assertIs<ImportResult.Failed>(result).cause).problem)
     }
 
     @Test

@@ -44,6 +44,8 @@ import app.nexus.core.flashcards.Choice
 import app.nexus.core.flashcards.Rating
 import app.nexus.core.flashcards.StudyCard
 import app.nexus.ui.PlatformFiles
+import app.nexus.ui.language.LocalStrings
+import app.nexus.ui.language.Strings
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -74,6 +76,7 @@ internal fun StudyPane(store: StudyStore, files: PlatformFiles?) {
 
 @Composable
 private fun NothingToStudy(store: StudyStore, nextDueAt: Instant?) {
+    val strings = LocalStrings.current
     if (nextDueAt != null) {
         LaunchedEffect(nextDueAt) {
             delay(nextDueAt - Clock.System.now())
@@ -86,21 +89,22 @@ private fun NothingToStudy(store: StudyStore, nextDueAt: Instant?) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = if (nextDueAt == null) "No cards to study yet." else "Nothing to review now.",
+            text = if (nextDueAt == null) strings.noCardsToStudy else strings.nothingToReview,
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.headlineSmall,
         )
         if (nextDueAt == null) {
-            Muted("Create one under Cards, or resume a suspended one.")
+            Muted(strings.createOrResumeCard)
         } else {
-            if (store.reviewedCount > 0) Muted("Reviews in this sitting: ${store.reviewedCount}")
-            Muted("The next card is due in ${describe(nextDueAt - Clock.System.now())}.")
+            if (store.reviewedCount > 0) Muted(strings.reviewedInSitting(store.reviewedCount))
+            Muted(strings.nextCardIn(nextDueAt - Clock.System.now()))
         }
     }
 }
 
 @Composable
 private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long, files: PlatformFiles?) {
+    val strings = LocalStrings.current
     val content = studyCard.card.content
     val typing = content.type == CardType.SHORT_ANSWER && !store.revealed
     val focus = remember { FocusRequester() }
@@ -114,7 +118,7 @@ private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long,
             .then(if (typing) Modifier else Modifier.focusRequester(focus).focusable()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Muted(if (dueCount == 0L) "Still learning" else "Cards due: $dueCount")
+        Muted(if (dueCount == 0L) strings.stillLearning else strings.cardsDue(dueCount))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -124,7 +128,13 @@ private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long,
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Question(content, store.revealed, files)
                 store.choices.forEachIndexed { position, choice ->
-                    ChoiceRow(choice, position in store.chosen, store.revealed, onClick = { store.choose(position) })
+                    ChoiceRow(
+                        text = strings.choiceText(content.type, choice),
+                        isCorrect = choice.isCorrect,
+                        isChosen = position in store.chosen,
+                        revealed = store.revealed,
+                        onClick = { store.choose(position) },
+                    )
                 }
                 if (typing) AnswerField(store, focus)
                 if (store.revealed) Answer(content, store.typedAnswer)
@@ -133,7 +143,7 @@ private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long,
         if (store.revealed) {
             RatingButtons(studyCard.nextDue, onRate = { store.rate(it) })
         } else {
-            Button(onClick = store::reveal, modifier = Modifier.fillMaxWidth()) { Text("Show answer") }
+            Button(onClick = store::reveal, modifier = Modifier.fillMaxWidth()) { Text(strings.showAnswer) }
         }
     }
 }
@@ -161,13 +171,20 @@ private fun Question(content: CardContent, revealed: Boolean, files: PlatformFil
     }
 }
 
+private fun Strings.choiceText(type: CardType, choice: Choice): String = when {
+    type != CardType.TRUE_FALSE -> choice.text
+    choice.text == "true" -> trueChoice
+    else -> falseChoice
+}
+
 @Composable
-private fun ChoiceRow(choice: Choice, isChosen: Boolean, revealed: Boolean, onClick: () -> Unit) {
+private fun ChoiceRow(text: String, isCorrect: Boolean, isChosen: Boolean, revealed: Boolean, onClick: () -> Unit) {
+    val strings = LocalStrings.current
     val colors = MaterialTheme.colorScheme
     val mark = when {
         !revealed -> null
-        choice.isCorrect -> "Correct"
-        isChosen -> "Wrong"
+        isCorrect -> strings.correct
+        isChosen -> strings.wrong
         else -> null
     }
     Surface(
@@ -175,12 +192,12 @@ private fun ChoiceRow(choice: Choice, isChosen: Boolean, revealed: Boolean, onCl
         enabled = !revealed,
         shape = RoundedCornerShape(10.dp),
         color = if (isChosen) colors.primaryContainer else colors.background,
-        border = BorderStroke(1.dp, if (mark == "Correct") colors.primary else colors.outlineVariant),
+        border = BorderStroke(1.dp, if (revealed && isCorrect) colors.primary else colors.outlineVariant),
     ) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(choice.text, Modifier.weight(1f), color = colors.onSurface)
+            Text(text, Modifier.weight(1f), color = colors.onSurface)
             if (mark != null) {
-                Text(mark, color = if (choice.isCorrect) colors.primary else colors.error, fontWeight = FontWeight.SemiBold)
+                Text(mark, color = if (isCorrect) colors.primary else colors.error, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -191,7 +208,7 @@ private fun AnswerField(store: StudyStore, focus: FocusRequester) {
     OutlinedTextField(
         value = store.typedAnswer,
         onValueChange = store::type,
-        label = { Text("Your answer") },
+        label = { Text(LocalStrings.current.yourAnswer) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions { store.reveal() },
@@ -204,12 +221,13 @@ private fun Answer(content: CardContent, typedAnswer: String) {
     // True/false cards show their answer in the list of choices.
     if (content.type == CardType.TRUE_FALSE || content.back.isEmpty()) return
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    if (typedAnswer.isNotBlank()) Muted("You wrote: ${typedAnswer.trim()}")
+    if (typedAnswer.isNotBlank()) Muted(LocalStrings.current.youWrote(typedAnswer.trim()))
     Text(content.back, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 private fun RatingButtons(nextDue: Map<Rating, Instant>, onRate: (Rating) -> Unit) {
+    val strings = LocalStrings.current
     val now = Clock.System.now()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Rating.entries.forEach { rating ->
@@ -220,9 +238,9 @@ private fun RatingButtons(nextDue: Map<Rating, Instant>, onRate: (Rating) -> Uni
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(rating.label)
+                    Text(strings.label(rating))
                     Text(
-                        text = describe(nextDue.getValue(rating) - now),
+                        text = strings.duration(nextDue.getValue(rating) - now),
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                     )

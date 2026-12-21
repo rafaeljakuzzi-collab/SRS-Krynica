@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.nexus.ui.language.LocalStrings
 
 internal class MenuAction(val label: String, val run: () -> Unit)
 
@@ -22,7 +23,7 @@ internal fun ActionMenu(itemName: String, actions: List<MenuAction>) {
         IconButton(onClick = { open = true }) {
             Icon(
                 imageVector = NexusIcons.More,
-                contentDescription = "Actions for $itemName",
+                contentDescription = LocalStrings.current.actionsFor(itemName),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

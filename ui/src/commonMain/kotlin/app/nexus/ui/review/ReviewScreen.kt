@@ -16,17 +16,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.nexus.ui.PlatformFiles
 import app.nexus.ui.components.ErrorBanner
+import app.nexus.ui.language.LocalStrings
 
 private enum class ReviewTab { Study, Cards }
 
 /** [files] is null where the app cannot pick files. */
 @Composable
 internal fun ReviewScreen(study: StudyStore, cards: CardsStore, files: PlatformFiles?) {
+    val strings = LocalStrings.current
     var selected by rememberSaveable { mutableStateOf(ReviewTab.Study) }
     Column(Modifier.fillMaxSize()) {
         PrimaryTabRow(selected.ordinal, containerColor = MaterialTheme.colorScheme.background) {
             ReviewTab.entries.forEach { tab ->
-                Tab(selected = tab == selected, onClick = { selected = tab }, text = { Text(tab.name) })
+                Tab(selected = tab == selected, onClick = { selected = tab }, text = { Text(if (tab == ReviewTab.Study) strings.study else strings.cards) })
             }
         }
         study.error?.let { ErrorBanner(it, onDismiss = study::dismissError) }

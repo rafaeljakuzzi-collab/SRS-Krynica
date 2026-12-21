@@ -39,6 +39,10 @@
 - [ ] Limit of new cards per day, and FSRS parameters fitted to your own reviews
 - [ ] Images on Android (Phase 7)
 
+## Interface languages
+
+- [x] English and Polish, with a switch that is remembered
+
 ## Phase 5: Local AI
 
 - [ ] Ollama connection and model settings

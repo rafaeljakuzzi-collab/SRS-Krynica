@@ -34,7 +34,7 @@ class KnowledgeStore(private val repository: KnowledgeRepository, private val sc
     /** The note in the editor, including text that is not saved yet. */
     var openNote by mutableStateOf<Note?>(null)
         private set
-    val error: String? get() = actions.error
+    val error: Throwable? get() = actions.error
 
     private val actions = ActionQueue(scope, ::reload)
     private var savedText: Pair<String, String>? = null

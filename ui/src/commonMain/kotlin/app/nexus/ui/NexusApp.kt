@@ -2,7 +2,6 @@ package app.nexus.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,11 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
+import app.nexus.ui.components.ErrorBanner
 import app.nexus.ui.dashboard.DashboardScreen
 import app.nexus.ui.documents.DocumentsScreen
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeScreen
 import app.nexus.ui.knowledge.KnowledgeStore
+import app.nexus.ui.language.LanguagePicker
+import app.nexus.ui.language.LanguageStore
+import app.nexus.ui.language.LocalStrings
 import app.nexus.ui.navigation.Destination
 import app.nexus.ui.navigation.Sidebar
 import app.nexus.ui.review.CardsStore
@@ -39,6 +43,7 @@ private val ExpandedSidebarMinWidth = 720.dp
 
 @Composable
 fun NexusApp(
+    language: LanguageStore,
     dashboard: DashboardRepository,
     knowledge: KnowledgeStore,
     documents: DocumentsStore,
@@ -48,23 +53,35 @@ fun NexusApp(
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Dashboard) }
 
-    NexusTheme {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
-        ) {
-            val expanded = maxWidth >= ExpandedSidebarMinWidth
-            Row(Modifier.fillMaxSize()) {
-                Sidebar(destination, expanded, onSelect = { destination = it })
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    when (destination) {
-                        Destination.Dashboard -> ScrollingScreen(destination, expanded) {
-                            DashboardScreen(dashboard, onReview = { destination = Destination.Review })
-                        }
-                        Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
-                        Destination.Documents -> DocumentsScreen(documents, files)
-                        Destination.Review -> ReviewScreen(study, cards, files)
-                        else -> ScrollingScreen(destination, expanded) {
-                            destination.plannedPhase?.let { PlannedNotice(it) }
+    val chosenLanguage = language.language
+    CompositionLocalProvider(LocalStrings provides language.strings) {
+        NexusTheme {
+            BoxWithConstraints(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
+            ) {
+                // Waits for the stored choice, so that the texts do not change right after the start.
+                if (chosenLanguage != null) {
+                    val expanded = maxWidth >= ExpandedSidebarMinWidth
+                    Row(Modifier.fillMaxSize()) {
+                        Sidebar(
+                            selected = destination,
+                            expanded = expanded,
+                            onSelect = { destination = it },
+                            footer = { LanguagePicker(chosenLanguage, expanded, onChoose = { language.choose(it) }) },
+                        )
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            language.error?.let { ErrorBanner(it, onDismiss = language::dismissError) }
+                            when (destination) {
+                                Destination.Dashboard -> ScrollingScreen(destination, expanded) {
+                                    DashboardScreen(dashboard, onReview = { destination = Destination.Review })
+                                }
+                                Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
+                                Destination.Documents -> DocumentsScreen(documents, files)
+                                Destination.Review -> ReviewScreen(study, cards, files)
+                                else -> ScrollingScreen(destination, expanded) {
+                                    destination.plannedPhase?.let { PlannedNotice(it) }
+                                }
+                            }
                         }
                     }
                 }
@@ -91,13 +108,13 @@ private fun ScrollingScreen(destination: Destination, expanded: Boolean, content
 private fun ScreenHeader(destination: Destination) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = destination.label,
+            text = LocalStrings.current.label(destination),
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = destination.description,
+            text = LocalStrings.current.description(destination),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -107,7 +124,7 @@ private fun ScreenHeader(destination: Destination) {
 @Composable
 private fun PlannedNotice(phase: Int) {
     Text(
-        text = "Planned for Phase $phase",
+        text = LocalStrings.current.plannedFor(phase),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium,
     )

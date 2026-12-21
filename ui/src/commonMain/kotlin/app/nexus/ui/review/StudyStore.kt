@@ -30,7 +30,10 @@ class StudyStore(
     var typedAnswer by mutableStateOf("")
         private set
 
-    /** The choices of the current card in the order to show, and the positions the user picked. */
+    /**
+     * The choices of the current card in the order to show, and the positions the user picked.
+     * The choices of a true/false card are "true" and "false".
+     */
     var choices by mutableStateOf<List<Choice>>(emptyList())
         private set
     var chosen by mutableStateOf<Set<Int>>(emptySet())
@@ -39,7 +42,7 @@ class StudyStore(
     /** Answers since the app was started. */
     var reviewedCount by mutableIntStateOf(0)
         private set
-    val error: String? get() = actions.error
+    val error: Throwable? get() = actions.error
 
     private val actions = ActionQueue(scope, ::reload)
     private var shownAt = now()
@@ -99,7 +102,7 @@ class StudyStore(
 }
 
 private fun CardContent.choicesToShow(): List<Choice> = when (type) {
-    CardType.TRUE_FALSE -> listOf(Choice("True", back == "true"), Choice("False", back == "false"))
+    CardType.TRUE_FALSE -> listOf("true", "false").map { Choice(it, isCorrect = it == back) }
     // Shuffled, so that the user learns the answer and not its place.
     CardType.MULTIPLE_CHOICE -> choices.shuffled()
     else -> emptyList()

@@ -29,7 +29,8 @@ import app.nexus.ui.components.BackButton
 import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.MenuAction
 import app.nexus.ui.components.TopicPicker
-import kotlin.math.roundToLong
+import app.nexus.ui.language.LocalStrings
+import app.nexus.ui.language.Strings
 
 @Composable
 internal fun DocumentViewer(
@@ -40,6 +41,7 @@ internal fun DocumentViewer(
     onBack: (() -> Unit)?,
 ) {
     val document = open.summary
+    val strings = LocalStrings.current
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -48,9 +50,9 @@ internal fun DocumentViewer(
                     TopicPicker(store.outline, document.topicId, onPick = { store.move(document.id, it) })
                 }
                 if (files != null) {
-                    TextButton(onClick = { store.openOriginal(document.id, files.open) }) { Text("Open original") }
+                    TextButton(onClick = { store.openOriginal(document.id, files.open) }) { Text(strings.openOriginal) }
                 }
-                ActionMenu(document.title, documentActions(store, document, onDialog))
+                ActionMenu(document.title, strings.documentActions(store, document, onDialog))
             }
             Text(
                 text = document.title,
@@ -59,7 +61,7 @@ internal fun DocumentViewer(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "${document.details()} · ${document.fileName}",
+                text = "${strings.details(document)} · ${document.fileName}",
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
@@ -74,7 +76,7 @@ internal fun DocumentViewer(
 private fun DocumentText(open: OpenDocument) {
     if (open.parts.isEmpty()) {
         Text(
-            text = "This document has no text that NEXUS can show. Open the original to read it.",
+            text = LocalStrings.current.documentWithoutText,
             modifier = Modifier.padding(28.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -95,7 +97,7 @@ private fun DocumentText(open: OpenDocument) {
                         val page = part.pageNumber
                         if (page != null && page != open.parts.getOrNull(index - 1)?.pageNumber) {
                             Text(
-                                text = "Page $page",
+                                text = LocalStrings.current.page(page),
                                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
@@ -113,15 +115,19 @@ private fun DocumentText(open: OpenDocument) {
     }
 }
 
-private fun documentActions(store: DocumentsStore, document: DocumentSummary, onDialog: (ItemDialog) -> Unit) = listOf(
-    MenuAction("Rename") {
-        onDialog(ItemDialog.EnterName("Rename document", document.title, onSave = { store.rename(document.id, it) }))
+private fun Strings.documentActions(
+    store: DocumentsStore,
+    document: DocumentSummary,
+    onDialog: (ItemDialog) -> Unit,
+) = listOf(
+    MenuAction(rename) {
+        onDialog(ItemDialog.EnterName(renameDocument, document.title, onSave = { store.rename(document.id, it) }))
     },
-    MenuAction("Delete") {
+    MenuAction(delete) {
         onDialog(
             ItemDialog.ConfirmDelete(
                 name = document.title,
-                consequence = "The copy that NEXUS keeps is deleted. The file you imported is not touched.",
+                consequence = deleteDocumentConsequence,
                 onDelete = { store.delete(document.id) },
             ),
         )
@@ -129,16 +135,9 @@ private fun documentActions(store: DocumentsStore, document: DocumentSummary, on
 )
 
 /** Such as "PDF · 12 pages · Livy · 1.4 MB". */
-internal fun DocumentSummary.details(): String = listOfNotNull(
-    fileName.substringAfterLast('.').uppercase(),
-    pageCount?.let { if (it == 1L) "1 page" else "$it pages" },
-    author,
-    sizeBytes?.let(::formatSize),
+internal fun Strings.details(document: DocumentSummary): String = listOfNotNull(
+    document.fileName.substringAfterLast('.').uppercase(),
+    document.pageCount?.let(::pageCount),
+    document.author,
+    document.sizeBytes?.let(::fileSize),
 ).joinToString(" · ")
-
-private fun formatSize(bytes: Long): String {
-    val kilobytes = bytes / 1024.0
-    if (kilobytes < 1024) return "${kilobytes.roundToLong().coerceAtLeast(1)} KB"
-    val tenths = (kilobytes / 1024 * 10).roundToLong()
-    return "${tenths / 10}.${tenths % 10} MB"
-}

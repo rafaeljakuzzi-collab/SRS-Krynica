@@ -58,7 +58,7 @@ class CardsStore(
     /** The reviews of the card whose history is open. */
     var history by mutableStateOf<List<CardReview>?>(null)
         private set
-    val error: String? get() = actions.error
+    val error: Throwable? get() = actions.error
     val canAddImages: Boolean get() = repository.canAddImages
 
     private val actions = ActionQueue(scope, ::reload)

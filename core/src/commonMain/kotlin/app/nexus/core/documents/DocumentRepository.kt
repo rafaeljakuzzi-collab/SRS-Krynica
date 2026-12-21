@@ -26,7 +26,7 @@ sealed interface ImportResult {
     /** [hasText] is false for scans, which would need OCR. */
     data class Imported(val title: String, val hasText: Boolean) : ImportResult
     data class AlreadyImported(val title: String) : ImportResult
-    data class Failed(val reason: String) : ImportResult
+    data class Failed(val cause: Throwable) : ImportResult
 }
 
 /** Imported files. Changing a document that does not exist throws [NoSuchElementException]. */

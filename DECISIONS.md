@@ -87,3 +87,11 @@ The two directions of a card are remembered differently, so each has its own sch
 ## 21. Days on the Dashboard follow the local time zone
 
 Times are stored in UTC, but the streak and the upcoming reviews are counted by the day on the user's clock. A streak is not broken until a whole day has passed without a review.
+
+## 22. Texts are Kotlin code, not resource files
+
+Both languages stand next to each other in one class, so the compiler does not accept a text without its translation, and the language can change while the app runs. Compose resources would follow the language of the system and need a workaround for a choice inside the app. Resource files would be better if translators who do not program had to edit them.
+
+## 23. The language is a setting of the device
+
+It is stored in the database, in a table for settings that will not be synchronized. Until the user chooses, the system decides. Errors that NEXUS did not expect keep their technical message, which is usually English, because hiding it would make problems harder to solve.

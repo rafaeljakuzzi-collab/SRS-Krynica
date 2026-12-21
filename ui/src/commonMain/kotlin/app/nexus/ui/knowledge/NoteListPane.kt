@@ -23,17 +23,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nexus.core.knowledge.NoteSummary
 import app.nexus.ui.components.BackButton
+import app.nexus.ui.language.LocalStrings
 
 @Composable
 internal fun NoteListPane(store: KnowledgeStore, onBack: (() -> Unit)?, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) BackButton(onBack)
-            Button(onClick = { store.createNote() }, modifier = Modifier.weight(1f)) { Text("New note") }
+            Button(onClick = { store.createNote() }, modifier = Modifier.weight(1f)) { Text(LocalStrings.current.newNote) }
         }
         if (store.notes.isEmpty()) {
             Text(
-                text = "No notes here yet.",
+                text = LocalStrings.current.noNotes,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -62,7 +63,7 @@ private fun NoteRow(note: NoteSummary, selected: Boolean, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = note.title.ifBlank { "Untitled" },
+            text = note.title.ifBlank { LocalStrings.current.untitled },
             color = colors.onSurface,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

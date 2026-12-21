@@ -39,6 +39,7 @@ import app.nexus.ui.PlatformFiles
 import app.nexus.ui.components.ErrorBanner
 import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.ItemDialogHost
+import app.nexus.ui.language.LocalStrings
 
 private val TwoPanesMinWidth = 720.dp
 
@@ -59,7 +60,7 @@ internal fun DocumentsScreen(store: DocumentsStore, files: PlatformFiles?) {
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         if (open == null) {
                             Text(
-                                text = "Choose a document to read it.",
+                                text = LocalStrings.current.chooseDocument,
                                 modifier = Modifier.align(Alignment.Center),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -80,21 +81,24 @@ internal fun DocumentsScreen(store: DocumentsStore, files: PlatformFiles?) {
 
 @Composable
 private fun DocumentListPane(store: DocumentsStore, files: PlatformFiles?, modifier: Modifier) {
+    val strings = LocalStrings.current
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (store.canImport && files != null) {
             Button(
-                onClick = { store.import(files.pickDocuments()) },
+                onClick = { store.import(files.pickDocuments(strings.chooseDocumentsTitle)) },
                 enabled = !store.importing,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (store.importing) "Importing…" else "Import files") }
+            ) { Text(if (store.importing) strings.importing else strings.importFiles) }
         } else {
-            Muted("Files can only be imported in the Windows app for now.")
+            Muted(strings.importOnlyOnWindows)
         }
-        if (store.importReport.isNotEmpty()) ImportReport(store.importReport, onDismiss = store::dismissImportReport)
+        if (store.importResults.isNotEmpty()) {
+            ImportReport(strings.importReport(store.importResults), onDismiss = store::dismissImportResults)
+        }
         OutlinedTextField(
             value = store.query,
             onValueChange = store::search,
-            label = { Text("Search in documents") },
+            label = { Text(strings.searchDocuments) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -105,12 +109,13 @@ private fun DocumentListPane(store: DocumentsStore, files: PlatformFiles?, modif
 
 @Composable
 private fun DocumentList(store: DocumentsStore) {
-    if (store.documents.isEmpty()) Muted("No documents yet.")
+    val strings = LocalStrings.current
+    if (store.documents.isEmpty()) Muted(strings.noDocuments)
     LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         items(store.documents, key = { it.id }) { document ->
             ListRow(
                 title = document.title,
-                detail = document.details(),
+                detail = strings.details(document),
                 selected = document.id == store.openDocument?.summary?.id,
                 onClick = { store.open(document.id) },
             )
@@ -120,11 +125,12 @@ private fun DocumentList(store: DocumentsStore) {
 
 @Composable
 private fun SearchHits(store: DocumentsStore, hits: List<DocumentSearchHit>) {
-    if (hits.isEmpty()) Muted("Nothing found.")
+    val strings = LocalStrings.current
+    if (hits.isEmpty()) Muted(strings.nothingFound)
     LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         items(hits, key = { "${it.documentId}/${it.position}" }) { hit ->
             ListRow(
-                title = hit.pageNumber?.let { "${hit.documentTitle}, page $it" } ?: hit.documentTitle,
+                title = hit.pageNumber?.let { strings.titleWithPage(hit.documentTitle, it) } ?: hit.documentTitle,
                 detail = hit.excerpt.trim(),
                 selected = false,
                 onClick = { store.open(hit.documentId, hit.position) },
@@ -176,7 +182,7 @@ private fun ImportReport(lines: List<String>, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodySmall,
         )
-        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Dismiss") }
+        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(LocalStrings.current.dismiss) }
     }
 }
 

@@ -9,8 +9,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,10 +22,12 @@ import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.DashboardSummary
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
+import app.nexus.ui.language.LanguageStore
 import app.nexus.ui.review.CardsStore
 import app.nexus.ui.review.StudyStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 class NexusAppTest {
@@ -95,6 +97,34 @@ class NexusAppTest {
         sidebarItem("Review").assertIsSelected()
     }
 
+    @Test
+    fun `switches to Polish and remembers it`() = runComposeUiTest {
+        showApp(wide)
+
+        onNodeWithText("English").performClick()
+        onNodeWithText("Polski").performClick()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Nauka").fetchSemanticsNodes().isNotEmpty() }
+        sidebarItem("Nauka").performClick()
+
+        onNodeWithText("Planowane w fazie 6").assertIsDisplayed()
+        waitUntil(timeoutMillis = 5_000) { runBlocking { temporary.core.settings.get("language") } == "pl" }
+    }
+
+    @Test
+    fun `starts in the language the user chose`() = runComposeUiTest {
+        runBlocking { temporary.core.settings.set("language", "pl") }
+        showApp(wide, systemLanguage = "en")
+
+        sidebarItem("Pulpit").assertIsSelected()
+    }
+
+    @Test
+    fun `starts in Polish on a Polish system`() = runComposeUiTest {
+        showApp(wide, systemLanguage = "pl")
+
+        sidebarItem("Pulpit").assertIsSelected()
+    }
+
     private fun ComposeUiTest.awaitReviewSection() = waitUntil(timeoutMillis = 5_000) {
         onAllNodesWithText("No cards to study yet.").fetchSemanticsNodes().size == 1
     }
@@ -103,13 +133,21 @@ class NexusAppTest {
 
     private fun ComposeUiTest.showApp(
         size: DpSize,
+        systemLanguage: String = "en",
         repository: DashboardRepository = DashboardRepository { emptySummary },
-    ) = setContent {
-        val scope = rememberCoroutineScope()
-        val store = remember { KnowledgeStore(temporary.core.knowledge, scope) }
-        val documents = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
-        val study = remember { StudyStore(temporary.core.flashcards, scope) }
-        val cards = remember { CardsStore(temporary.core.flashcards, temporary.core.knowledge, scope) }
-        Box(Modifier.requiredSize(size)) { NexusApp(repository, store, documents, study, cards, files = null) }
+    ) {
+        setContent {
+            val scope = rememberCoroutineScope()
+            val language = remember { LanguageStore(temporary.core.settings, scope, systemLanguage) }
+            val store = remember { KnowledgeStore(temporary.core.knowledge, scope) }
+            val documents = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
+            val study = remember { StudyStore(temporary.core.flashcards, scope) }
+            val cards = remember { CardsStore(temporary.core.flashcards, temporary.core.knowledge, scope) }
+            Box(Modifier.requiredSize(size)) {
+                NexusApp(language, repository, store, documents, study, cards, files = null)
+            }
+        }
+        // The interface appears once the stored language is loaded.
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(isSelectable()).fetchSemanticsNodes().isNotEmpty() }
     }
 }

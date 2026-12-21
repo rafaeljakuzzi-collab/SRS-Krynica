@@ -13,6 +13,9 @@ import app.nexus.ui.NexusApp
 import app.nexus.ui.PlatformFiles
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
+import app.nexus.ui.language.LanguageStore
+import app.nexus.ui.language.Strings
+import app.nexus.ui.language.languageOf
 import app.nexus.ui.review.CardsStore
 import app.nexus.ui.review.StudyStore
 import java.awt.Desktop
@@ -21,6 +24,7 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.nio.file.Path
+import java.util.Locale
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +35,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 
 fun main() {
+    val systemLanguage = Locale.getDefault().language
     val databaseFile = dataDirectory().resolve("nexus.db")
     // PDFBox saves a list of the installed fonts. Its default place is the user's home folder.
     System.setProperty("pdfbox.fontcache", databaseFile.parent.toString())
@@ -40,7 +45,7 @@ fun main() {
         failure.printStackTrace()
         JOptionPane.showMessageDialog(
             null,
-            "NEXUS could not open its database at $databaseFile.\n${failure.message}",
+            Strings(languageOf(systemLanguage)).databaseNotOpened("$databaseFile", failure),
             "NEXUS",
             JOptionPane.ERROR_MESSAGE,
         )
@@ -49,6 +54,7 @@ fun main() {
 
     core.use {
         val scope = MainScope()
+        val language = LanguageStore(core.settings, scope, systemLanguage)
         val knowledge = KnowledgeStore(core.knowledge, scope)
         val documents = DocumentsStore(core.documents, core.knowledge, scope)
         val study = StudyStore(core.flashcards, scope)
@@ -56,7 +62,9 @@ fun main() {
         application(exitProcessOnExit = false) {
             Window(
                 onCloseRequest = {
-                    scope.launch { if (knowledge.flush() || confirmClosingUnsaved(knowledge.error)) exitApplication() }
+                    scope.launch {
+                        if (knowledge.flush() || confirmClosingUnsaved(language.strings, knowledge.error)) exitApplication()
+                    }
                 },
                 state = rememberWindowState(size = DpSize(1200.dp, 800.dp)),
                 title = "NEXUS",
@@ -64,13 +72,13 @@ fun main() {
                 window.minimumSize = Dimension(480, 480)
                 val files = remember {
                     PlatformFiles(
-                        pickDocuments = { pickDocuments(window) },
+                        pickDocuments = { title -> pickDocuments(window, title) },
                         open = { Desktop.getDesktop().open(File(it)) },
-                        pickImage = { pickImage(window) },
+                        pickImage = { title -> pickImage(window, title) },
                         loadImage = ::loadImage,
                     )
                 }
-                NexusApp(core.dashboard, knowledge, documents, study, cards, files)
+                NexusApp(language, core.dashboard, knowledge, documents, study, cards, files)
             }
         }
         scope.cancel()
@@ -78,8 +86,8 @@ fun main() {
     exitProcess(0)
 }
 
-private fun pickDocuments(window: Frame): List<String> {
-    val dialog = FileDialog(window, "Import documents", FileDialog.LOAD)
+private fun pickDocuments(window: Frame, title: String): List<String> {
+    val dialog = FileDialog(window, title, FileDialog.LOAD)
     dialog.isMultipleMode = true
     // On Windows, a pattern in the name field works as the file filter.
     dialog.file = "*.pdf;*.docx;*.txt;*.md;*.markdown"
@@ -87,8 +95,8 @@ private fun pickDocuments(window: Frame): List<String> {
     return dialog.files.map { it.absolutePath }
 }
 
-private fun pickImage(window: Frame): String? {
-    val dialog = FileDialog(window, "Choose an image", FileDialog.LOAD)
+private fun pickImage(window: Frame, title: String): String? {
+    val dialog = FileDialog(window, title, FileDialog.LOAD)
     dialog.file = "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp"
     dialog.isVisible = true
     return dialog.files.firstOrNull()?.absolutePath
@@ -98,13 +106,21 @@ private suspend fun loadImage(path: String): ImageBitmap = withContext(Dispatche
     Image.makeFromEncoded(File(path).readBytes()).toComposeImageBitmap()
 }
 
-private fun confirmClosingUnsaved(reason: String?): Boolean = JOptionPane.showConfirmDialog(
-    null,
-    "The open note could not be saved: $reason\nClose NEXUS and lose the latest changes?",
-    "NEXUS",
-    JOptionPane.YES_NO_OPTION,
-    JOptionPane.WARNING_MESSAGE,
-) == JOptionPane.YES_OPTION
+private fun confirmClosingUnsaved(strings: Strings, reason: Throwable?): Boolean {
+    // The standard Yes and No buttons have no Polish version.
+    val options = arrayOf(strings.closeAnyway, strings.cancel)
+    val answer = JOptionPane.showOptionDialog(
+        null,
+        strings.closeUnsaved(reason),
+        "NEXUS",
+        JOptionPane.DEFAULT_OPTION,
+        JOptionPane.WARNING_MESSAGE,
+        null,
+        options,
+        strings.cancel,
+    )
+    return answer == options.indexOf(strings.closeAnyway)
+}
 
 /** NEXUS_DATA_DIR overrides the normal Windows location for application data. */
 private fun dataDirectory(): Path {

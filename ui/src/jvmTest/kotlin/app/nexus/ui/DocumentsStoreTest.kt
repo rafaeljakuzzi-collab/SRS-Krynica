@@ -3,6 +3,8 @@ package app.nexus.ui
 import app.nexus.core.documents.DocumentRepository
 import app.nexus.core.documents.ImportResult
 import app.nexus.ui.documents.DocumentsStore
+import app.nexus.ui.language.Language
+import app.nexus.ui.language.Strings
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -29,7 +31,7 @@ class DocumentsStoreTest {
 
         assertEquals(setOf("a", "d"), store.documents.map { it.title }.toSet())
         assertFalse(store.importing)
-        val report = store.importReport.joinToString("\n")
+        val report = Strings(Language.English).importReport(store.importResults).joinToString("\n")
         assertTrue("Imported 2 documents." in report, report)
         assertTrue("b.mp3" in report, report)
         assertTrue("c.txt" in report && "already" in report, report)
@@ -48,7 +50,7 @@ class DocumentsStoreTest {
         store.import(listOf(file("bad.txt", "x"), file("good.txt", "y"))).join()
 
         assertEquals(listOf("good"), store.documents.map { it.title })
-        assertTrue(store.importReport.any { "bad.txt" in it && "strange file" in it })
+        assertTrue(Strings(Language.English).importReport(store.importResults).any { "bad.txt" in it && "strange file" in it })
     }
 
     @Test

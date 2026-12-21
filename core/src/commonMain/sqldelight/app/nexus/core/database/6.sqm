@@ -1,0 +1,7 @@
+-- Choices of the user for this device, such as the language. They are not meant to be synchronized.
+
+CREATE TABLE setting (
+    name TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);

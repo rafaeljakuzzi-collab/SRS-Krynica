@@ -43,10 +43,10 @@ class DocumentsStore(
     var importing by mutableStateOf(false)
         private set
 
-    /** What the last import did, one line for each thing to tell. */
-    var importReport by mutableStateOf<List<String>>(emptyList())
+    /** What the last import did with each file, by file name. */
+    var importResults by mutableStateOf<List<Pair<String, ImportResult>>>(emptyList())
         private set
-    val error: String? get() = actions.error
+    val error: Throwable? get() = actions.error
     val canImport: Boolean get() = repository.canImport
 
     private val actions = ActionQueue(scope, ::reload)
@@ -61,9 +61,9 @@ class DocumentsStore(
     fun import(paths: List<String>): Job = actions.launch {
         if (paths.isEmpty()) return@launch
         importing = true
-        importReport = emptyList()
+        importResults = emptyList()
         try {
-            importReport = describe(paths.map { fileName(it) to importOne(it) })
+            importResults = paths.map { fileName(it) to importOne(it) }
         } finally {
             importing = false
         }
@@ -94,8 +94,8 @@ class DocumentsStore(
     fun move(id: String, topicId: String?): Job = actions.launch { repository.move(id, topicId) }
     fun delete(id: String): Job = actions.launch { repository.delete(id) }
 
-    fun dismissImportReport() {
-        importReport = emptyList()
+    fun dismissImportResults() {
+        importResults = emptyList()
     }
 
     fun dismissError() = actions.dismissError()
@@ -105,7 +105,7 @@ class DocumentsStore(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
-        ImportResult.Failed(failure.message ?: failure.toString())
+        ImportResult.Failed(failure)
     }
 
     private suspend fun reload() {
@@ -119,16 +119,3 @@ class DocumentsStore(
 }
 
 private fun fileName(path: String): String = path.substringAfterLast('\\').substringAfterLast('/')
-
-private fun describe(results: List<Pair<String, ImportResult>>): List<String> {
-    val count = results.count { it.second is ImportResult.Imported }
-    val total = if (count == 1) "Imported 1 document." else "Imported $count documents."
-    return listOf(total) + results.mapNotNull { (name, result) ->
-        when (result) {
-            is ImportResult.Imported ->
-                if (result.hasText) null else "$name has no text to search. If it is a scan, it needs OCR, which NEXUS cannot do yet."
-            is ImportResult.AlreadyImported -> "$name was already imported as “${result.title}”."
-            is ImportResult.Failed -> "$name was not imported. ${result.reason}"
-        }
-    }
-}

@@ -50,6 +50,12 @@ The text is stored in parts of at most 2,000 characters, and a part never spans 
 
 In `ui`, `StudyStore` holds the state of the Study tab and `CardsStore` that of the Cards tab. `StudyStore` hides the answer before it saves a rating, so that pressing a key twice cannot rate a card twice.
 
+## Languages
+
+`Strings` in `ui` holds every text of the interface, with English and Polish side by side. Screens read it from `LocalStrings`, so a new language shows at once. `LanguageStore` holds the chosen language and keeps it through `SettingsRepository`.
+
+`core` contains no texts for the user. When something goes wrong that the user can understand, it throws a `ProblemException` with a `Problem`, and `Strings.describe` words it. Stores keep the exception, not a text, so a message on the screen also changes with the language.
+
 ## Navigation
 
 `Destination` lists the sidebar sections, and `NexusApp` holds the selected one. The sidebar shows labels in windows at least 720 dp wide and only icons in narrower ones. The Knowledge base and Documents show their panes side by side when there is room, and one at a time otherwise.

@@ -1,5 +1,7 @@
 package app.nexus.core.documents
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.zip.ZipInputStream
@@ -13,7 +15,7 @@ private const val MAX_XML_BYTES = 200 * 1024 * 1024
 /** A DOCX file is a ZIP archive. Its text is in one XML file and its title and author in another. */
 internal fun parseDocx(bytes: ByteArray): DocumentContent = try {
     val entries = readEntries(bytes, setOf("word/document.xml", "docProps/core.xml"))
-    val body = entries["word/document.xml"] ?: throw UnreadableDocumentException("The file is not a DOCX document.")
+    val body = entries["word/document.xml"] ?: throw ProblemException(Problem.NOT_A_DOCX)
     val text = BodyHandler().also { parseXml(body, it) }.text.toString()
     val properties = PropertiesHandler().also { handler -> entries["docProps/core.xml"]?.let { parseXml(it, handler) } }
     DocumentContent(
@@ -23,9 +25,9 @@ internal fun parseDocx(bytes: ByteArray): DocumentContent = try {
         sections = listOf(DocumentContent.Section(pageNumber = null, text = text)),
     )
 } catch (failure: IOException) {
-    throw UnreadableDocumentException("The DOCX file is damaged.", failure)
+    throw ProblemException(Problem.DOCX_DAMAGED, cause = failure)
 } catch (failure: SAXException) {
-    throw UnreadableDocumentException("The DOCX file is damaged.", failure)
+    throw ProblemException(Problem.DOCX_DAMAGED, cause = failure)
 }
 
 private fun readEntries(bytes: ByteArray, names: Set<String>): Map<String, ByteArray> =
@@ -35,7 +37,7 @@ private fun readEntries(bytes: ByteArray, names: Set<String>): Map<String, ByteA
             .associate { entry ->
                 // A small archive can expand to an enormous file, so the size is limited while reading.
                 val content = zip.readNBytes(MAX_XML_BYTES + 1)
-                if (content.size > MAX_XML_BYTES) throw UnreadableDocumentException("The document is too large.")
+                if (content.size > MAX_XML_BYTES) throw ProblemException(Problem.DOCUMENT_TOO_LARGE)
                 entry.name to content
             }
     }

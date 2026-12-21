@@ -42,6 +42,10 @@ Run these in PowerShell from the project folder. `dev.cmd` is the Gradle wrapper
 | `.\dev.cmd :ui:jvmTest` | Runs the UI tests |
 | `.\dev.cmd :androidApp:assembleDebug` | Builds the APK in `androidApp/build/outputs/apk/debug` |
 
+## Adding a text
+
+Add it to `Strings.kt` in `ui`, in English and in Polish. Texts with a number need `plural` for English and `polishPlural` for Polish, which has three forms. Do not write texts for the user in `core`; add a `Problem` instead.
+
 ## Android Studio
 
 Open the project folder. In the Gradle settings, set the Gradle user home to the same folder as `GRADLE_USER_HOME`. Otherwise Android Studio downloads everything again to drive C:. It also does not read `dev.local.cmd`, so an app started from the IDE uses the database in `%LOCALAPPDATA%\NEXUS` unless you set `NEXUS_DATA_DIR` in the run configuration.

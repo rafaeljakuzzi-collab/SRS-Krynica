@@ -1,5 +1,7 @@
 package app.nexus.core.documents
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import java.io.IOException
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -9,14 +11,14 @@ import org.apache.pdfbox.text.PDFTextStripper
 internal fun parsePdf(bytes: ByteArray): DocumentContent = try {
     Loader.loadPDF(bytes).use(::readPdf)
 } catch (failure: InvalidPasswordException) {
-    throw UnreadableDocumentException("The PDF is protected with a password.", failure)
+    throw ProblemException(Problem.PDF_PASSWORD, cause = failure)
 } catch (failure: IOException) {
-    throw UnreadableDocumentException("The PDF is damaged or not a PDF.", failure)
+    throw ProblemException(Problem.PDF_DAMAGED, cause = failure)
 }
 
 private fun readPdf(document: PDDocument): DocumentContent {
     if (!document.currentAccessPermission.canExtractContent()) {
-        throw UnreadableDocumentException("The PDF does not allow its text to be copied.")
+        throw ProblemException(Problem.PDF_COPY_FORBIDDEN)
     }
     val stripper = PDFTextStripper()
     return DocumentContent(

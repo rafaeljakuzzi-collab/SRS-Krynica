@@ -74,7 +74,7 @@ class KnowledgeStoreTest {
 
         assertEquals(edited, store.openNoteId())
         assertEquals("Ordered", store.openNote?.body)
-        assertTrue(assertNotNull(store.error).contains("disk full"))
+        assertTrue(assertNotNull(store.error?.message).contains("disk full"))
     }
 
     @Test

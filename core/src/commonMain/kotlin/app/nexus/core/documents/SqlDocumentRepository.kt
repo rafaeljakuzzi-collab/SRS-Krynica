@@ -1,6 +1,8 @@
 package app.nexus.core.documents
 
 import app.cash.sqldelight.db.QueryResult
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import app.nexus.core.database.NexusDatabase
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
@@ -40,8 +42,8 @@ internal class SqlDocumentRepository(
     override suspend fun import(path: String): ImportResult = withContext(ioDispatcher) {
         val document = try {
             requireFiles().read(path)
-        } catch (failure: UnreadableDocumentException) {
-            return@withContext ImportResult.Failed(checkNotNull(failure.message))
+        } catch (failure: ProblemException) {
+            return@withContext ImportResult.Failed(failure)
         }
         queries.liveDocumentByHash(document.sha256).executeAsOneOrNull()
             ?.let { return@withContext ImportResult.AlreadyImported(it.title) }
@@ -105,8 +107,7 @@ internal class SqlDocumentRepository(
     }
 
     override suspend fun rename(id: String, title: String) = withContext(ioDispatcher) {
-        val newTitle = title.trim()
-        require(newTitle.isNotEmpty()) { "The name must not be empty." }
+        val newTitle = title.trim().ifEmpty { throw ProblemException(Problem.NAME_MISSING) }
         queries.renameDocument(newTitle, clock.now().toEpochMilliseconds(), id).requireChanged(id)
     }
 

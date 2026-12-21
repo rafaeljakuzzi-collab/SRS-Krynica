@@ -1,5 +1,7 @@
 package app.nexus.core.documents
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -24,7 +26,7 @@ internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles 
     override fun read(path: String): LoadedDocument {
         val file = Path(path)
         val format = Format.entries.find { file.extension.lowercase() in it.extensions }
-            ?: throw UnreadableDocumentException("Only PDF, DOCX, TXT and Markdown files can be imported.")
+            ?: throw ProblemException(Problem.DOCUMENT_FORMAT)
         val bytes = readFile(file)
         return LoadedDocument(
             fileName = file.name,
@@ -51,13 +53,13 @@ internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles 
 
     private fun readFile(file: Path): ByteArray = try {
         if (file.fileSize() > MAX_FILE_BYTES) {
-            throw UnreadableDocumentException("The file is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB.")
+            throw ProblemException(Problem.FILE_TOO_LARGE, "${MAX_FILE_BYTES / 1024 / 1024}")
         }
         file.readBytes()
     } catch (failure: NoSuchFileException) {
-        throw UnreadableDocumentException("The file no longer exists.", failure)
+        throw ProblemException(Problem.FILE_NOT_FOUND, cause = failure)
     } catch (failure: IOException) {
-        throw UnreadableDocumentException("The file could not be read: ${failure.message}", failure)
+        throw ProblemException(Problem.FILE_UNREADABLE, failure.message.orEmpty(), failure)
     }
 
     private enum class Format(val mediaType: String, val extensions: Set<String>, val parse: (ByteArray) -> DocumentContent) {

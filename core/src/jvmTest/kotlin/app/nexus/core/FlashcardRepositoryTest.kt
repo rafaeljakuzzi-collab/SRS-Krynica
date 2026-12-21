@@ -78,7 +78,7 @@ class FlashcardRepositoryTest {
         )
 
         incomplete.forEach { content ->
-            assertFailsWith<IllegalArgumentException>("$content") { cards.create(content, null) }
+            assertFailsWith<ProblemException>("$content") { cards.create(content, null) }
         }
         assertEquals(emptyList(), cards.cards(null))
     }
@@ -95,10 +95,10 @@ class FlashcardRepositoryTest {
     fun `explains why an image cannot be used`() = runBlocking {
         val text = directory.resolve("notes.txt").also { it.writeText("x") }
         val problems = listOf("$text", "${directory.resolve("missing.png")}").map { path ->
-            assertFailsWith<Exception> { cards.create(CardContent(CardType.IMAGE, "?", "x", imagePath = path), null) }.message
+            assertFailsWith<ProblemException> { cards.create(CardContent(CardType.IMAGE, "?", "x", imagePath = path), null) }.problem
         }
 
-        assertEquals(listOf("Only PNG, JPG, WEBP, GIF and BMP images can be used.", "The image no longer exists."), problems)
+        assertEquals(listOf(Problem.IMAGE_FORMAT, Problem.FILE_NOT_FOUND), problems)
         assertEquals(emptyList(), cards.cards(null))
     }
 

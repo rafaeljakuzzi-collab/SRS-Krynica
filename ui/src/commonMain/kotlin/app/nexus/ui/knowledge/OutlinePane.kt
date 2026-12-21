@@ -32,6 +32,8 @@ import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.ItemDialog.ConfirmDelete
 import app.nexus.ui.components.ItemDialog.EnterName
 import app.nexus.ui.components.MenuAction
+import app.nexus.ui.language.LocalStrings
+import app.nexus.ui.language.Strings
 
 /** Subjects with their topics, and tags. Selecting one filters the notes. */
 @Composable
@@ -41,11 +43,12 @@ internal fun OutlinePane(
     onSelect: (NoteFilter) -> Unit,
     modifier: Modifier,
 ) {
+    val strings = LocalStrings.current
     Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-        OutlineRow("All notes", store.filter == NoteFilter.All, onClick = { onSelect(NoteFilter.All) })
-        OutlineRow("Unfiled", store.filter == NoteFilter.Unfiled, onClick = { onSelect(NoteFilter.Unfiled) })
+        OutlineRow(strings.allNotes, store.filter == NoteFilter.All, onClick = { onSelect(NoteFilter.All) })
+        OutlineRow(strings.unfiled, store.filter == NoteFilter.Unfiled, onClick = { onSelect(NoteFilter.Unfiled) })
 
-        SectionTitle("Subjects")
+        SectionTitle(strings.subjects)
         store.outline.forEach { subject ->
             val subjectFilter = NoteFilter.InSubject(subject.id)
             OutlineRow(
@@ -53,7 +56,7 @@ internal fun OutlinePane(
                 selected = store.filter == subjectFilter,
                 onClick = { onSelect(subjectFilter) },
                 bold = true,
-                actions = subjectActions(store, subject, onDialog),
+                actions = strings.subjectActions(store, subject, onDialog),
             )
             subject.topics.forEach { topic ->
                 val topicFilter = NoteFilter.InTopic(topic.id)
@@ -62,15 +65,15 @@ internal fun OutlinePane(
                     selected = store.filter == topicFilter,
                     onClick = { onSelect(topicFilter) },
                     indent = topic.depth + 1,
-                    actions = topicActions(store, subject, topic, onDialog),
+                    actions = strings.topicActions(store, subject, topic, onDialog),
                 )
             }
         }
-        TextButton(onClick = { onDialog(EnterName("Create subject", onSave = { store.createSubject(it) })) }) {
-            Text("New subject")
+        TextButton(onClick = { onDialog(EnterName(strings.createSubject, onSave = { store.createSubject(it) })) }) {
+            Text(strings.newSubject)
         }
 
-        if (store.tags.isNotEmpty()) SectionTitle("Tags")
+        if (store.tags.isNotEmpty()) SectionTitle(strings.tags)
         store.tags.forEach { tag ->
             val tagFilter = NoteFilter.WithTag(tag.id)
             OutlineRow(
@@ -78,62 +81,66 @@ internal fun OutlinePane(
                 selected = store.filter == tagFilter,
                 onClick = { onSelect(tagFilter) },
                 count = tag.noteCount,
-                actions = tagActions(store, tag, onDialog),
+                actions = strings.tagActions(store, tag, onDialog),
             )
         }
     }
 }
 
-private fun subjectActions(store: KnowledgeStore, subject: SubjectOutline, onDialog: (ItemDialog) -> Unit) = listOf(
-    MenuAction("Add topic") {
-        onDialog(EnterName("New topic in ${subject.name}", onSave = { store.createTopic(subject.id, null, it) }))
+private fun Strings.subjectActions(
+    store: KnowledgeStore,
+    subject: SubjectOutline,
+    onDialog: (ItemDialog) -> Unit,
+) = listOf(
+    MenuAction(addTopic) {
+        onDialog(EnterName(newTopicIn(subject.name), onSave = { store.createTopic(subject.id, null, it) }))
     },
-    MenuAction("Rename") {
-        onDialog(EnterName("Rename subject", subject.name, onSave = { store.renameSubject(subject.id, it) }))
+    MenuAction(rename) {
+        onDialog(EnterName(renameSubject, subject.name, onSave = { store.renameSubject(subject.id, it) }))
     },
-    MenuAction("Delete") {
+    MenuAction(delete) {
         onDialog(
             ConfirmDelete(
                 name = subject.name,
-                consequence = "Its topics are deleted too. Their notes, documents and flashcards are kept under Unfiled.",
+                consequence = deleteSubjectConsequence,
                 onDelete = { store.deleteSubject(subject.id) },
             ),
         )
     },
 )
 
-private fun topicActions(
+private fun Strings.topicActions(
     store: KnowledgeStore,
     subject: SubjectOutline,
     topic: TopicOutline,
     onDialog: (ItemDialog) -> Unit,
 ) = listOf(
-    MenuAction("Add subtopic") {
-        onDialog(EnterName("New topic in ${topic.name}", onSave = { store.createTopic(subject.id, topic.id, it) }))
+    MenuAction(addSubtopic) {
+        onDialog(EnterName(newTopicIn(topic.name), onSave = { store.createTopic(subject.id, topic.id, it) }))
     },
-    MenuAction("Rename") {
-        onDialog(EnterName("Rename topic", topic.name, onSave = { store.renameTopic(topic.id, it) }))
+    MenuAction(rename) {
+        onDialog(EnterName(renameTopic, topic.name, onSave = { store.renameTopic(topic.id, it) }))
     },
-    MenuAction("Delete") {
+    MenuAction(delete) {
         onDialog(
             ConfirmDelete(
                 name = topic.name,
-                consequence = "Its subtopics are deleted too. All their notes, documents and flashcards are kept under Unfiled.",
+                consequence = deleteTopicConsequence,
                 onDelete = { store.deleteTopic(topic.id) },
             ),
         )
     },
 )
 
-private fun tagActions(store: KnowledgeStore, tag: TagUsage, onDialog: (ItemDialog) -> Unit) = listOf(
-    MenuAction("Rename") {
-        onDialog(EnterName("Rename tag", tag.name, onSave = { store.renameTag(tag.id, it) }))
+private fun Strings.tagActions(store: KnowledgeStore, tag: TagUsage, onDialog: (ItemDialog) -> Unit) = listOf(
+    MenuAction(rename) {
+        onDialog(EnterName(renameTag, tag.name, onSave = { store.renameTag(tag.id, it) }))
     },
-    MenuAction("Delete") {
+    MenuAction(delete) {
         onDialog(
             ConfirmDelete(
                 name = tag.name,
-                consequence = "The tag is removed from every note. The notes are kept.",
+                consequence = deleteTagConsequence,
                 onDelete = { store.deleteTag(tag.id) },
             ),
         )

@@ -1,5 +1,7 @@
 package app.nexus.core.knowledge
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import kotlin.time.Instant
 
 data class SubjectOutline(val id: String, val name: String, val topics: List<TopicOutline>)
@@ -28,7 +30,7 @@ sealed interface NoteFilter {
     data class WithTag(val tagId: String) : NoteFilter
 }
 
-class TagNameTakenException(name: String) : Exception("A tag named \"$name\" already exists.")
+class TagNameTakenException(name: String) : ProblemException(Problem.TAG_NAME_TAKEN, name)
 
 /**
  * Subjects, topics, notes and tags. Names must not be blank.

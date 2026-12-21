@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.nexus.ui.components.ErrorBanner
 import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.ItemDialogHost
+import app.nexus.ui.language.LocalStrings
 
 private val ThreePanesMinWidth = 840.dp
 
@@ -56,7 +57,7 @@ private fun ThreePanes(store: KnowledgeStore, onDialog: (ItemDialog) -> Unit) {
             val note = store.openNote
             if (note == null) {
                 Text(
-                    text = "Open a note or create a new one.",
+                    text = LocalStrings.current.openOrCreateNote,
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

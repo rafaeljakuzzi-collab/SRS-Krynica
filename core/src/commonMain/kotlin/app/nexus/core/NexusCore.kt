@@ -13,6 +13,8 @@ import app.nexus.core.flashcards.ReviewScheduler
 import app.nexus.core.flashcards.SqlFlashcardRepository
 import app.nexus.core.knowledge.KnowledgeRepository
 import app.nexus.core.knowledge.SqlKnowledgeRepository
+import app.nexus.core.settings.SettingsRepository
+import app.nexus.core.settings.SqlSettingsRepository
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,6 +35,7 @@ class NexusCore internal constructor(
     val documents: DocumentRepository = SqlDocumentRepository(database, ioDispatcher, Clock.System, documentFiles)
     val flashcards: FlashcardRepository =
         SqlFlashcardRepository(database, ioDispatcher, Clock.System, scheduler, cardImages)
+    val settings: SettingsRepository = SqlSettingsRepository(database, ioDispatcher, Clock.System)
 
     override fun close() = driver.close()
 }

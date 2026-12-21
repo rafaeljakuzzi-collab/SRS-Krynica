@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Runs the actions of a screen one after another and remembers the last failure for the user. */
 internal class ActionQueue(private val scope: CoroutineScope, private val reload: suspend () -> Unit) {
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<Throwable?>(null)
         private set
 
     private val mutex = Mutex()
@@ -38,7 +38,7 @@ internal class ActionQueue(private val scope: CoroutineScope, private val reload
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
-        error = failure.message ?: failure.toString()
+        error = failure
         false
     }
 }

@@ -1,5 +1,7 @@
 package app.nexus.core.flashcards
 
+import app.nexus.core.Problem
+
 enum class CardType { BASIC, MULTIPLE_CHOICE, TRUE_FALSE, FILL_IN, SHORT_ANSWER, IMAGE }
 
 data class Choice(val text: String, val isCorrect: Boolean)
@@ -16,12 +18,12 @@ data class CardContent(
     val imagePath: String? = null,
 ) {
     /** Says what is missing, or returns null when the card can be saved. */
-    fun problem(): String? = when {
-        front.isBlank() && type != CardType.IMAGE -> "Write the question."
-        type in TypesWithWrittenAnswer && back.isBlank() -> "Write the answer."
-        type == CardType.IMAGE && imagePath == null -> "Choose an image."
-        type == CardType.TRUE_FALSE && back.toBooleanStrictOrNull() == null -> "Choose true or false."
-        type == CardType.FILL_IN && !hasOnlyFilledGaps() -> "Mark at least one gap, like {{this}}."
+    fun problem(): Problem? = when {
+        front.isBlank() && type != CardType.IMAGE -> Problem.QUESTION_MISSING
+        type in TypesWithWrittenAnswer && back.isBlank() -> Problem.ANSWER_MISSING
+        type == CardType.IMAGE && imagePath == null -> Problem.IMAGE_MISSING
+        type == CardType.TRUE_FALSE && back.toBooleanStrictOrNull() == null -> Problem.TRUE_OR_FALSE_MISSING
+        type == CardType.FILL_IN && !hasOnlyFilledGaps() -> Problem.GAP_MISSING
         type == CardType.MULTIPLE_CHOICE -> choicesProblem()
         else -> null
     }
@@ -37,10 +39,10 @@ data class CardContent(
         return gaps.isNotEmpty() && gaps.none { it.isBlank() }
     }
 
-    private fun choicesProblem(): String? = when {
-        choices.size < 2 -> "Add at least two choices."
-        choices.any { it.text.isBlank() } -> "Fill in every choice."
-        choices.none { it.isCorrect } -> "Mark the correct choice."
+    private fun choicesProblem(): Problem? = when {
+        choices.size < 2 -> Problem.TOO_FEW_CHOICES
+        choices.any { it.text.isBlank() } -> Problem.CHOICE_EMPTY
+        choices.none { it.isCorrect } -> Problem.NO_CORRECT_CHOICE
         else -> null
     }
 }

@@ -15,6 +15,7 @@ internal object NexusIcons {
     val Review = outline("Review", "M8 7h12v13H8z M4 16V3h12")
     val Assistant = outline("Assistant", "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z")
     val Learn = outline("Learn", "M2 9l10-5 10 5-10 5z M6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5")
+    val Language = outline("Language", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z M3 12h18 M12 3c5 5 5 13 0 18c-5-5-5-13 0-18z")
     val Add = outline("Add", "M12 5v14 M5 12h14")
     val Back = outline("Back", "M19 12H5 M11 6l-6 6 6 6")
     val Close = outline("Close", "M6 6l12 12 M18 6L6 18")

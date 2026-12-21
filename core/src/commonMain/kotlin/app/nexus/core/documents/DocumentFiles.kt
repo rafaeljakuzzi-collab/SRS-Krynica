@@ -1,8 +1,10 @@
 package app.nexus.core.documents
 
+import app.nexus.core.ProblemException
+
 /** Reads and stores document files. Each platform that can import has its own implementation. */
 internal interface DocumentFiles {
-    /** Throws [UnreadableDocumentException] with a reason the user can understand. */
+    /** Throws [ProblemException] when the file cannot be imported. */
     fun read(path: String): LoadedDocument
 
     /** Returns the location of the copy, relative to the app's folder. */
@@ -10,8 +12,6 @@ internal interface DocumentFiles {
     fun absolutePath(storagePath: String): String
     fun delete(storagePath: String)
 }
-
-internal class UnreadableDocumentException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 internal class LoadedDocument(
     val fileName: String,

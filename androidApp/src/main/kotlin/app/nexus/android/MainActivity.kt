@@ -14,7 +14,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            NexusApp(nexus.core.dashboard, nexus.knowledge, nexus.documents, nexus.study, nexus.cards, files = null)
+            NexusApp(
+                language = nexus.language,
+                dashboard = nexus.core.dashboard,
+                knowledge = nexus.knowledge,
+                documents = nexus.documents,
+                study = nexus.study,
+                cards = nexus.cards,
+                files = null,
+            )
         }
     }
 

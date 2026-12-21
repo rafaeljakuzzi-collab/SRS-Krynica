@@ -1,5 +1,6 @@
 package app.nexus.core.flashcards
 
+import app.nexus.core.ProblemException
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -39,7 +40,7 @@ interface FlashcardRepository {
 
     /**
      * Returns the id of the new card. [alsoReversed] adds a second, independent card that asks for the front.
-     * Throws [IllegalArgumentException] when [content] has a problem.
+     * Throws [ProblemException] when [content] has a problem.
      */
     suspend fun create(content: CardContent, topicId: String?, alsoReversed: Boolean = false): String
 

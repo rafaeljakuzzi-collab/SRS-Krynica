@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import app.nexus.ui.PlatformFiles
+import app.nexus.ui.language.LocalStrings
 import kotlin.coroutines.cancellation.CancellationException
 
 private sealed interface ImageState {
@@ -37,7 +38,7 @@ internal fun CardImage(path: String, files: PlatformFiles?) {
     when (val current = state) {
         ImageState.Loading -> Unit
         is ImageState.Loaded ->
-            Image(current.bitmap, contentDescription = "Card image", Modifier.fillMaxWidth().heightIn(max = 320.dp))
-        ImageState.Failed -> Text("The image could not be shown.", color = MaterialTheme.colorScheme.error)
+            Image(current.bitmap, contentDescription = LocalStrings.current.cardImage, Modifier.fillMaxWidth().heightIn(max = 320.dp))
+        ImageState.Failed -> Text(LocalStrings.current.imageNotShown, color = MaterialTheme.colorScheme.error)
     }
 }

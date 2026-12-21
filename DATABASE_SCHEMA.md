@@ -9,8 +9,9 @@ The schema is defined only by the migrations in `core/src/commonMain/sqldelight/
 | `3.sqm` | 3 to 4 | Achievements and the sync change log |
 | `4.sqm` | 4 to 5 | Full-text search in documents |
 | `5.sqm` | 5 to 6 | Flashcard scheduling state, topics, images and answer choices |
+| `6.sqm` | 6 to 7 | Settings of the device |
 
-The current version is 6. Version 1 is an empty database.
+The current version is 7. Version 1 is an empty database.
 
 ## Conventions
 
@@ -20,7 +21,7 @@ The current version is 6. Version 1 is an empty database.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `flashcard`, `flashcard_choice` and `review`. The other tables are still empty.
+The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `flashcard`, `flashcard_choice`, `review` and `setting`. The other tables are still empty.
 
 When a topic is deleted, `topic_id` of its notes, documents and flashcards is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
 
@@ -59,11 +60,14 @@ Deleting a document deletes the stored file, but its text stays in the database 
 | `exercise` | Practical task, marked as memorization, understanding or application | `lesson`, `concept` (both optional) |
 | `achievement` | Achievement the user earned | |
 | `sync_event` | Change waiting to be synchronized | any table, by type and id |
+| `setting` | Choice of the user for this device, such as the language, by name | |
 
 `review` and `sync_event` are logs. Rows are meant to be added and not edited, so they have no `updated_at`, `version` or `deleted_at`.
 
+`setting` belongs to one device and is not meant to be synchronized, so it has no `id`, `version` or `deleted_at`.
+
 ## Changing the schema
 
-1. Add the next numbered file, such as `6.sqm`. Never edit a migration that a real database has already used.
+1. Add the next numbered file, such as `7.sqm`. Never edit a migration that a real database has already used.
 2. Run `.\dev.cmd :core:jvmTest`. The tests upgrade a database from every older version, compare the result with a new database, and check that existing data is still there.
 3. Update this document.

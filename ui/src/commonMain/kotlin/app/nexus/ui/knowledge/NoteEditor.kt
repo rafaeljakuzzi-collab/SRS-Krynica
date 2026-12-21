@@ -36,6 +36,7 @@ import app.nexus.ui.components.BackButton
 import app.nexus.ui.components.ItemDialog
 import app.nexus.ui.components.NexusIcons
 import app.nexus.ui.components.TopicPicker
+import app.nexus.ui.language.LocalStrings
 
 @Composable
 internal fun NoteEditor(
@@ -44,6 +45,7 @@ internal fun NoteEditor(
     onDialog: (ItemDialog) -> Unit,
     onBack: (() -> Unit)?,
 ) {
+    val strings = LocalStrings.current
     // A new set of fields for each note, so that undo cannot bring back text of another one.
     key(note.id) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
@@ -56,18 +58,18 @@ internal fun NoteEditor(
                     onClick = {
                         onDialog(
                             ItemDialog.ConfirmDelete(
-                                name = note.title.ifBlank { "Untitled" },
-                                consequence = "The note is removed from all lists.",
+                                name = note.title.ifBlank { strings.untitled },
+                                consequence = strings.deleteNoteConsequence,
                                 onDelete = { store.deleteNote(note.id) },
                             ),
                         )
                     },
-                ) { Text("Delete note", color = MaterialTheme.colorScheme.error) }
+                ) { Text(strings.deleteNote, color = MaterialTheme.colorScheme.error) }
             }
             PlainTextField(
                 value = note.title,
                 onValueChange = { store.editNote(it, note.body) },
-                placeholder = "Title",
+                placeholder = strings.title,
                 textStyle = MaterialTheme.typography.headlineSmall,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -76,7 +78,7 @@ internal fun NoteEditor(
             PlainTextField(
                 value = note.body,
                 onValueChange = { store.editNote(note.title, it) },
-                placeholder = "Write your note…",
+                placeholder = strings.writeNote,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -88,6 +90,7 @@ internal fun NoteEditor(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TagEditor(tags: List<String>, onChange: (List<String>) -> Unit) {
+    val strings = LocalStrings.current
     var newTag by remember { mutableStateOf("") }
     val add = {
         if (newTag.isNotBlank()) {
@@ -106,21 +109,21 @@ private fun TagEditor(tags: List<String>, onChange: (List<String>) -> Unit) {
                 onClick = { onChange(tags - tag) },
                 label = { Text(tag) },
                 trailingIcon = {
-                    Icon(NexusIcons.Close, contentDescription = "Remove tag $tag", modifier = Modifier.size(16.dp))
+                    Icon(NexusIcons.Close, contentDescription = strings.removeTag(tag), modifier = Modifier.size(16.dp))
                 },
             )
         }
         PlainTextField(
             value = newTag,
             onValueChange = { newTag = it },
-            placeholder = "Add tag",
+            placeholder = strings.addTag,
             textStyle = MaterialTheme.typography.bodyMedium,
             singleLine = true,
             modifier = Modifier.width(170.dp),
             keyboardActions = KeyboardActions { add() },
             trailingIcon = {
                 IconButton(onClick = add, enabled = newTag.isNotBlank()) {
-                    Icon(NexusIcons.Add, contentDescription = "Add tag", modifier = Modifier.size(18.dp))
+                    Icon(NexusIcons.Add, contentDescription = strings.addTag, modifier = Modifier.size(18.dp))
                 }
             },
         )

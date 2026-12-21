@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import app.nexus.ui.language.LocalStrings
 
 /** A question that a menu action opens. */
 internal sealed interface ItemDialog {
@@ -32,6 +33,7 @@ internal fun ItemDialogHost(dialog: ItemDialog?, onClose: () -> Unit) {
 
 @Composable
 private fun NameDialog(dialog: ItemDialog.EnterName, onClose: () -> Unit) {
+    val strings = LocalStrings.current
     var name by remember(dialog) { mutableStateOf(dialog.initialName) }
     val focus = remember { FocusRequester() }
     val valid = name.isNotBlank()
@@ -49,23 +51,24 @@ private fun NameDialog(dialog: ItemDialog.EnterName, onClose: () -> Unit) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(strings.name) },
                 singleLine = true,
                 keyboardActions = KeyboardActions { save() },
                 modifier = Modifier.focusRequester(focus),
             )
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
-        confirmButton = { TextButton(onClick = save, enabled = valid) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = save, enabled = valid) { Text(strings.save) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(strings.cancel) } },
     )
 }
 
 @Composable
 private fun DeleteDialog(dialog: ItemDialog.ConfirmDelete, onClose: () -> Unit) {
+    val strings = LocalStrings.current
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Delete “${dialog.name}”?") },
+        title = { Text(strings.deleteQuestion(dialog.name)) },
         text = { Text(dialog.consequence) },
         confirmButton = {
             TextButton(
@@ -73,8 +76,8 @@ private fun DeleteDialog(dialog: ItemDialog.ConfirmDelete, onClose: () -> Unit) 
                     dialog.onDelete()
                     onClose()
                 },
-            ) { Text("Delete") }
+            ) { Text(strings.delete) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(strings.cancel) } },
     )
 }

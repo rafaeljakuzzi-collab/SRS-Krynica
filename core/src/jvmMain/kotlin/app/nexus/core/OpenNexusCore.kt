@@ -15,7 +15,7 @@ import kotlin.io.path.createDirectories
 import kotlinx.coroutines.Dispatchers
 
 class UnsupportedDatabaseVersionException(found: Long, supported: Long) :
-    Exception("The database has version $found, but this app supports up to version $supported. Update the app.")
+    ProblemException(Problem.DATABASE_TOO_NEW, "found $found, supported $supported")
 
 /** Opens the database at [file], creating it or migrating it to the current version when needed. */
 fun openNexusCore(file: Path): NexusCore {

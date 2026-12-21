@@ -12,13 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import app.nexus.core.knowledge.SubjectOutline
+import app.nexus.ui.language.LocalStrings
 
 @Composable
 internal fun TopicPicker(
     outline: List<SubjectOutline>,
     topicId: String?,
     onPick: (String?) -> Unit,
-    noneLabel: String = "Unfiled",
+    noneLabel: String = LocalStrings.current.unfiled,
 ) {
     var open by remember { mutableStateOf(false) }
     val paths = outline.flatMap { subject -> subject.topics.map { it.id to "${subject.name} / ${it.name}" } }

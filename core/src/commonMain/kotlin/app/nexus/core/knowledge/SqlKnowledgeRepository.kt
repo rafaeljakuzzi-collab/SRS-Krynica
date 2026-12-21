@@ -1,6 +1,8 @@
 package app.nexus.core.knowledge
 
 import app.cash.sqldelight.db.QueryResult
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import app.nexus.core.database.LiveTopics
 import app.nexus.core.database.NexusDatabase
 import kotlin.time.Clock
@@ -159,7 +161,7 @@ internal class SqlKnowledgeRepository(
     private fun newId(): String = Uuid.random().toString()
 
     private fun validName(name: String): String =
-        name.trim().also { require(it.isNotEmpty()) { "The name must not be empty." } }
+        name.trim().ifEmpty { throw ProblemException(Problem.NAME_MISSING) }
 
     private fun QueryResult<Long>.requireChanged(id: String) {
         if (value == 0L) throw NoSuchElementException("Item $id no longer exists.")

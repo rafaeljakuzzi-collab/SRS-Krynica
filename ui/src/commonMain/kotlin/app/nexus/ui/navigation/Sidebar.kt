@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -24,10 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.nexus.ui.language.LocalStrings
 
-/** Shows labels when [expanded], and only icons otherwise. */
+/** Shows labels when [expanded], and only icons otherwise. [footer] comes below the sections. */
 @Composable
-internal fun Sidebar(selected: Destination, expanded: Boolean, onSelect: (Destination) -> Unit) {
+internal fun Sidebar(
+    selected: Destination,
+    expanded: Boolean,
+    onSelect: (Destination) -> Unit,
+    footer: @Composable () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -48,12 +56,15 @@ internal fun Sidebar(selected: Destination, expanded: Boolean, onSelect: (Destin
         Destination.entries.forEach { destination ->
             SidebarItem(destination, destination == selected, expanded) { onSelect(destination) }
         }
+        Spacer(Modifier.height(16.dp))
+        footer()
     }
 }
 
 @Composable
 private fun SidebarItem(destination: Destination, selected: Boolean, expanded: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val label = LocalStrings.current.label(destination)
     val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -67,9 +78,9 @@ private fun SidebarItem(destination: Destination, selected: Boolean, expanded: B
     ) {
         Icon(
             imageVector = destination.icon,
-            contentDescription = if (expanded) null else destination.label,
+            contentDescription = if (expanded) null else label,
             tint = contentColor,
         )
-        if (expanded) Text(destination.label, color = contentColor, style = MaterialTheme.typography.bodyLarge)
+        if (expanded) Text(label, color = contentColor, style = MaterialTheme.typography.bodyLarge)
     }
 }

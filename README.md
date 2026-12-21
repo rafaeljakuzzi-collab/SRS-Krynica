@@ -2,7 +2,7 @@
 
 A personal, offline-first app for learning and knowledge management. It is planned to combine notes, documents, spaced repetition and local AI, on Windows and Android.
 
-**Status:** Phase 4 (flashcards and reviews). You can create six kinds of flashcards and review them when FSRS says they are due. You can import PDF, DOCX, TXT and Markdown files, read their text, and search them by word. You can also organize notes in subjects and nested topics, tag them, and filter them. Notes save themselves as you type. The Dashboard shows counts from the local database. AI assistant and Learn are placeholders. See [ROADMAP.md](ROADMAP.md).
+**Status:** Phase 4 (flashcards and reviews). You can create six kinds of flashcards and review them when FSRS says they are due. You can import PDF, DOCX, TXT and Markdown files, read their text, and search them by word. You can also organize notes in subjects and nested topics, tag them, and filter them. Notes save themselves as you type. The Dashboard shows counts from the local database. The interface is available in English and Polish. AI assistant and Learn are placeholders. See [ROADMAP.md](ROADMAP.md).
 
 ## Run the Windows app
 
@@ -11,6 +11,10 @@ You need a JDK 17 or newer and an Android SDK. Set up the paths once, as describ
 ```powershell
 .\dev.cmd :desktopApp:run
 ```
+
+## Language
+
+NEXUS starts in Polish on a Polish system and in English on any other. To change the language, choose it below the sections in the sidebar, next to the globe. NEXUS remembers the choice. Your own notes, documents and cards are not translated.
 
 ## Build and test
 

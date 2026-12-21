@@ -1,5 +1,7 @@
 package app.nexus.core.flashcards
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import java.io.IOException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
@@ -20,18 +22,18 @@ internal class JvmCardImages(private val appDirectory: Path) : CardImages {
     override fun store(path: String): String {
         val source = Path(path)
         val extension = source.extension.lowercase()
-        if (extension !in ImageExtensions) throw UnreadableImageException("Only PNG, JPG, WEBP, GIF and BMP images can be used.")
+        if (extension !in ImageExtensions) throw ProblemException(Problem.IMAGE_FORMAT)
         val target = appDirectory.resolve("card-images").createDirectories().resolve("${UUID.randomUUID()}.$extension")
         try {
             if (source.fileSize() > MAX_IMAGE_BYTES) {
-                throw UnreadableImageException("The image is larger than ${MAX_IMAGE_BYTES / 1024 / 1024} MB.")
+                throw ProblemException(Problem.FILE_TOO_LARGE, "${MAX_IMAGE_BYTES / 1024 / 1024}")
             }
             source.copyTo(target)
         } catch (failure: NoSuchFileException) {
-            throw UnreadableImageException("The image no longer exists.", failure)
+            throw ProblemException(Problem.FILE_NOT_FOUND, cause = failure)
         } catch (failure: IOException) {
             target.deleteIfExists()
-            throw UnreadableImageException("The image could not be read: ${failure.message}", failure)
+            throw ProblemException(Problem.FILE_UNREADABLE, failure.message.orEmpty(), failure)
         }
         return appDirectory.relativize(target).invariantSeparatorsPathString
     }

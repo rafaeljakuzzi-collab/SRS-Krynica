@@ -91,7 +91,7 @@ class StudyStoreTest {
         val single = cards.create(CardContent(CardType.TRUE_FALSE, "one", "false"), null)
         val store = store()
         store.refresh().join()
-        assertEquals(listOf(Choice("True", false), Choice("False", true)), store.choices)
+        assertEquals(listOf(Choice("true", false), Choice("false", true)), store.choices)
         store.choose(1)
         assertTrue(store.revealed)
         cards.delete(single)
@@ -124,7 +124,7 @@ class StudyStoreTest {
 
         assertNotNull(store.rate(Rating.GOOD)).join()
 
-        assertEquals("disk full", store.error)
+        assertEquals("disk full", store.error?.message)
         assertEquals(id, store.session?.card?.card?.id)
         assertEquals(0, store.reviewedCount)
     }

@@ -1,6 +1,7 @@
 package app.nexus.core.flashcards
 
 import app.cash.sqldelight.db.QueryResult
+import app.nexus.core.ProblemException
 import app.nexus.core.database.Flashcard as FlashcardRow
 import app.nexus.core.database.NexusDatabase
 import kotlin.time.Clock
@@ -200,8 +201,7 @@ internal class SqlFlashcardRepository(
         Instant.fromEpochMilliseconds(checkNotNull(value) { "Card $id has no due date." })
 
     private fun requireValid(content: CardContent) {
-        val problem = content.problem()
-        require(problem == null) { problem.orEmpty() }
+        content.problem()?.let { throw ProblemException(it) }
     }
 
     private inline fun <T> removingOnFailure(storedImage: String?, block: () -> T): T = try {

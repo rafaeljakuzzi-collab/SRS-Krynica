@@ -1,18 +1,16 @@
 package app.nexus.ui
 
+import app.nexus.core.Problem
+import app.nexus.core.ProblemException
 import app.nexus.core.flashcards.CardType
 import app.nexus.core.flashcards.Choice
 import app.nexus.ui.review.CardsStore
-import app.nexus.ui.review.describe
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 
@@ -50,7 +48,7 @@ class CardsStoreTest {
 
         store.save(addAnother = false).join()
 
-        assertEquals("Write the answer.", store.error)
+        assertEquals(Problem.ANSWER_MISSING, assertIs<ProblemException>(store.error).problem)
         assertEquals("Question", store.draft?.front)
         assertEquals(emptyList(), store.cards)
     }
@@ -72,21 +70,6 @@ class CardsStoreTest {
         store.edit { copy(type = CardType.TRUE_FALSE, front = "2 + 2 = 4", back = "true") }
         store.save(addAnother = false).join()
         assertEquals(emptyList(), temporary.core.flashcards.card(id)?.content?.choices)
-    }
-
-    @Test
-    fun `describes how long something takes`() {
-        val expected = mapOf(
-            20.seconds to "1 min",
-            10.minutes to "10 min",
-            5.hours to "5 h",
-            1.days to "1 day",
-            16.days to "16 days",
-            60.days to "2 months",
-            800.days to "2.2 years",
-        )
-
-        assertEquals(expected.values.toList(), expected.keys.map { describe(it) })
     }
 
     private fun CoroutineScope.store() =
