@@ -1,0 +1,53 @@
+# Development
+
+## What you need
+
+| Tool | Notes |
+|---|---|
+| JDK 17 or newer | The JDK bundled with Android Studio works (`<Android Studio>\jbr`). Tested with version 25. |
+| Android SDK | Platform 37.2 and build tools 37.0.0. |
+| Git | |
+
+Gradle and Kotlin need no installation. The Gradle wrapper downloads them.
+
+## Set up the paths
+
+Two files hold the paths for one computer. Git ignores both.
+
+`local.properties` tells Gradle where the Android SDK is:
+
+```properties
+sdk.dir=D\:\\NEXUS\\Android\\Sdk
+```
+
+`dev.local.cmd` sets the variables that `dev.cmd` passes to Gradle:
+
+```bat
+set "JAVA_HOME=E:\android_visual_stud\jbr"
+set "GRADLE_USER_HOME=D:\NEXUS\gradle"
+set "NEXUS_DATA_DIR=D:\NEXUS\data"
+```
+
+`GRADLE_USER_HOME` keeps the large download cache off drive C:. `NEXUS_DATA_DIR` does the same for the app's database.
+
+## Commands
+
+Run these in PowerShell from the project folder. `dev.cmd` is the Gradle wrapper with the paths above.
+
+| Command | Result |
+|---|---|
+| `.\dev.cmd :desktopApp:run` | Starts the Windows app |
+| `.\dev.cmd check` | Runs all tests and checks |
+| `.\dev.cmd :core:jvmTest` | Runs the database tests |
+| `.\dev.cmd :ui:jvmTest` | Runs the UI tests |
+| `.\dev.cmd :androidApp:assembleDebug` | Builds the APK in `androidApp/build/outputs/apk/debug` |
+
+## Android Studio
+
+Open the project folder. In the Gradle settings, set the Gradle user home to the same folder as `GRADLE_USER_HOME`. Otherwise Android Studio downloads everything again to drive C:. It also does not read `dev.local.cmd`, so an app started from the IDE uses the database in `%LOCALAPPDATA%\NEXUS` unless you set `NEXUS_DATA_DIR` in the run configuration.
+
+## Known limitations
+
+- There is no Windows installer. Building one needs `jpackage`, which the JDK in Android Studio does not include.
+- The Android app has been built but not run.
+- On Android, no backup is made before a migration.

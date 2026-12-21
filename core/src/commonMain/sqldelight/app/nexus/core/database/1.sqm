@@ -1,0 +1,147 @@
+-- Knowledge base and documents.
+-- Times are UTC epoch milliseconds. deleted_at marks a deleted row, so that sync can pass the deletion on.
+
+CREATE TABLE subject (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE TABLE topic (
+    id TEXT NOT NULL PRIMARY KEY,
+    subject_id TEXT NOT NULL REFERENCES subject(id),
+    parent_topic_id TEXT REFERENCES topic(id),
+    name TEXT NOT NULL,
+    description TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX topic_subject ON topic(subject_id);
+CREATE INDEX topic_parent ON topic(parent_topic_id);
+
+CREATE TABLE concept (
+    id TEXT NOT NULL PRIMARY KEY,
+    topic_id TEXT REFERENCES topic(id),
+    name TEXT NOT NULL,
+    description TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX concept_topic ON concept(topic_id);
+
+-- Links concepts freely, including across subjects.
+CREATE TABLE concept_link (
+    id TEXT NOT NULL PRIMARY KEY,
+    from_concept_id TEXT NOT NULL REFERENCES concept(id),
+    to_concept_id TEXT NOT NULL REFERENCES concept(id),
+    relation TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX concept_link_from ON concept_link(from_concept_id);
+CREATE INDEX concept_link_to ON concept_link(to_concept_id);
+
+CREATE TABLE note (
+    id TEXT NOT NULL PRIMARY KEY,
+    topic_id TEXT REFERENCES topic(id),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX note_topic ON note(topic_id);
+
+CREATE TABLE tag (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE TABLE document (
+    id TEXT NOT NULL PRIMARY KEY,
+    topic_id TEXT REFERENCES topic(id),
+    title TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    storage_path TEXT NOT NULL,
+    size_bytes INTEGER,
+    sha256 TEXT,
+    author TEXT,
+    page_count INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX document_topic ON document(topic_id);
+
+CREATE TABLE document_chunk (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES document(id),
+    position INTEGER NOT NULL,
+    page_number INTEGER,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX document_chunk_document ON document_chunk(document_id, position);
+
+CREATE TABLE note_tag (
+    note_id TEXT NOT NULL REFERENCES note(id),
+    tag_id TEXT NOT NULL REFERENCES tag(id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER,
+    PRIMARY KEY (note_id, tag_id)
+);
+
+CREATE INDEX note_tag_tag ON note_tag(tag_id);
+
+CREATE TABLE concept_tag (
+    concept_id TEXT NOT NULL REFERENCES concept(id),
+    tag_id TEXT NOT NULL REFERENCES tag(id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER,
+    PRIMARY KEY (concept_id, tag_id)
+);
+
+CREATE INDEX concept_tag_tag ON concept_tag(tag_id);
+
+CREATE TABLE document_tag (
+    document_id TEXT NOT NULL REFERENCES document(id),
+    tag_id TEXT NOT NULL REFERENCES tag(id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER,
+    PRIMARY KEY (document_id, tag_id)
+);
+
+CREATE INDEX document_tag_tag ON document_tag(tag_id);

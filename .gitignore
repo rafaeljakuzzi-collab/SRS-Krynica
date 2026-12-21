@@ -1,0 +1,30 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+*.class
+
+# IDE
+.idea/
+*.iml
+
+# Machine-local settings
+local.properties
+dev.local.cmd
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+credentials.json
+
+# User data and installers
+*.db-journal
+*.db-wal
+*.db-shm
+*.exe
+*.msi

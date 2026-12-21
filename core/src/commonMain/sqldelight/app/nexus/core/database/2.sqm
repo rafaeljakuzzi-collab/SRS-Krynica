@@ -1,0 +1,113 @@
+-- Learning material and review history.
+
+CREATE TABLE flashcard (
+    id TEXT NOT NULL PRIMARY KEY,
+    concept_id TEXT REFERENCES concept(id),
+    source_chunk_id TEXT REFERENCES document_chunk(id),
+    card_type TEXT NOT NULL,
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    is_suspended INTEGER NOT NULL DEFAULT 0,
+    stability REAL,
+    difficulty REAL,
+    due_at INTEGER,
+    last_reviewed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX flashcard_concept ON flashcard(concept_id);
+CREATE INDEX flashcard_source ON flashcard(source_chunk_id);
+CREATE INDEX flashcard_due ON flashcard(due_at);
+
+CREATE TABLE flashcard_tag (
+    flashcard_id TEXT NOT NULL REFERENCES flashcard(id),
+    tag_id TEXT NOT NULL REFERENCES tag(id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER,
+    PRIMARY KEY (flashcard_id, tag_id)
+);
+
+CREATE INDEX flashcard_tag_tag ON flashcard_tag(tag_id);
+
+CREATE TABLE learning_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+-- One row per answer. Rows are only ever added, so the learning history is never rewritten.
+CREATE TABLE review (
+    id TEXT NOT NULL PRIMARY KEY,
+    flashcard_id TEXT NOT NULL REFERENCES flashcard(id),
+    learning_session_id TEXT REFERENCES learning_session(id),
+    rating TEXT NOT NULL CHECK (rating IN ('AGAIN', 'HARD', 'GOOD', 'EASY')),
+    reviewed_at INTEGER NOT NULL,
+    duration_ms INTEGER,
+    stability_after REAL,
+    difficulty_after REAL,
+    due_at_after INTEGER,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX review_flashcard ON review(flashcard_id, reviewed_at);
+CREATE INDEX review_session ON review(learning_session_id);
+
+CREATE TABLE lesson (
+    id TEXT NOT NULL PRIMARY KEY,
+    topic_id TEXT REFERENCES topic(id),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX lesson_topic ON lesson(topic_id);
+
+CREATE TABLE question (
+    id TEXT NOT NULL PRIMARY KEY,
+    lesson_id TEXT REFERENCES lesson(id),
+    concept_id TEXT REFERENCES concept(id),
+    source_chunk_id TEXT REFERENCES document_chunk(id),
+    question_type TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    explanation TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX question_lesson ON question(lesson_id);
+CREATE INDEX question_concept ON question(concept_id);
+CREATE INDEX question_source ON question(source_chunk_id);
+
+CREATE TABLE exercise (
+    id TEXT NOT NULL PRIMARY KEY,
+    lesson_id TEXT REFERENCES lesson(id),
+    concept_id TEXT REFERENCES concept(id),
+    title TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    solution TEXT,
+    skill_level TEXT NOT NULL CHECK (skill_level IN ('MEMORIZATION', 'UNDERSTANDING', 'APPLICATION')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX exercise_lesson ON exercise(lesson_id);
+CREATE INDEX exercise_concept ON exercise(concept_id);
