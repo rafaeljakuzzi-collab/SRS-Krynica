@@ -6,6 +6,7 @@ import app.nexus.core.openNexusCore
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.language.LanguageStore
+import app.nexus.ui.learn.LearnStore
 import app.nexus.ui.review.CardsStore
 import app.nexus.ui.review.StudyStore
 import java.util.Locale
@@ -21,4 +22,7 @@ class NexusApplication : Application() {
     val documents: DocumentsStore by lazy { DocumentsStore(core.documents, core.knowledge, scope) }
     val study: StudyStore by lazy { StudyStore(core.flashcards, scope) }
     val cards: CardsStore by lazy { CardsStore(core.flashcards, core.knowledge, scope) }
+    val learn: LearnStore by lazy {
+        LearnStore(core.lessons, core.knowledge, core.documents, core.ai?.lessons, core.progress, scope)
+    }
 }

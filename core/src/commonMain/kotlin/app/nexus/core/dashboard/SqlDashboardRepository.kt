@@ -20,15 +20,14 @@ internal class SqlDashboardRepository(
         database.transactionWithResult {
             val counts = queries.dashboardCounts(now.toEpochMilliseconds()).executeAsOne()
             val today = dayOf(now)
-            val reviewsByDay = queries.reviewTimes().executeAsList().groupingBy(::dayOfMs).eachCount()
             DashboardSummary(
                 subjects = counts.subjects,
                 notes = counts.notes,
                 documents = counts.documents,
                 flashcards = counts.flashcards,
                 reviewsDue = counts.reviews_due,
-                reviewsToday = (reviewsByDay[today] ?: 0).toLong(),
-                streakDays = streak(reviewsByDay.keys, today),
+                reviewsToday = queries.reviewTimes().executeAsList().count { dayOfMs(it) == today }.toLong(),
+                streakDays = streak(queries.learningTimes().executeAsList().map(::dayOfMs).toSet(), today),
                 upcomingReviews = upcomingReviews(now, today),
             )
         }
@@ -46,7 +45,7 @@ internal class SqlDashboardRepository(
     private fun dayOfMs(epochMs: Long): Long = dayOf(Instant.fromEpochMilliseconds(epochMs))
 }
 
-private fun streak(reviewDays: Set<Long>, today: Long): Int {
-    val lastDay = if (today in reviewDays) today else today - 1
-    return generateSequence(lastDay) { it - 1 }.takeWhile { it in reviewDays }.count()
+internal fun streak(learningDays: Set<Long>, today: Long): Int {
+    val lastDay = if (today in learningDays) today else today - 1
+    return generateSequence(lastDay) { it - 1 }.takeWhile { it in learningDays }.count()
 }

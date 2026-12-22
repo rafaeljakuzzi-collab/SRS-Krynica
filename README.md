@@ -2,7 +2,7 @@
 
 A personal, offline-first app for learning and knowledge management. It is planned to combine notes, documents, spaced repetition and local AI, on Windows and Android.
 
-**Status:** Phase 5 (local AI). On Windows, an assistant can answer questions from your documents, explain ideas, summarize a document and write flashcards and quiz questions, with a model that runs on your computer. You can create six kinds of flashcards and review them when FSRS says they are due. You can import PDF, DOCX, TXT and Markdown files, read their text, and search them by word. You can also organize notes in subjects and nested topics, tag them, and filter them. Notes save themselves as you type. The Dashboard shows counts from the local database. The interface is available in English and Polish. Learn is a placeholder. See [ROADMAP.md](ROADMAP.md).
+**Status:** Phase 6 (interactive learning). Under Learn, you can write lessons with questions, practise them, take exams, and see your progress and weak areas. On Windows, an assistant can answer questions from your documents, explain ideas, summarize a document write flashcards and quiz questions, and draft lessons, with a model that runs on your computer. You can create six kinds of flashcards and review them when FSRS says they are due. You can import PDF, DOCX, TXT and Markdown files, read their text, and search them by word. You can also organize notes in subjects and nested topics, tag them, and filter them. Notes save themselves as you type. The Dashboard shows counts from the local database. The interface is available in English and Polish. See [ROADMAP.md](ROADMAP.md).
 
 ## Run the Windows app
 
@@ -27,6 +27,14 @@ The assistant is optional. Everything else works without it. It needs [LM Studio
 Your questions and texts are sent only to that address. NEXUS warns you when it is not on this computer. Summaries and cards are saved only after you have checked them.
 
 If LM Studio answers slowly, turn off "Only Keep Last JIT Loaded Model" in its server settings. Otherwise it reloads a model each time NEXUS changes between searching and writing.
+
+## Lessons and exams
+
+A lesson has a text and questions. Each question tests memorization, understanding or practical application, and practice goes from easy to hard. NEXUS checks multiple-choice questions. You judge your own open answers by comparing them with the right one. An exam draws questions from the lessons of a topic and its subtopics, or from all lessons, and shows the right answers only at the end.
+
+With the AI assistant connected, "Create from a document" drafts a lesson from a section of a document. You can change everything before you save it. Read the questions carefully: a small model sometimes writes a wrong choice that is also correct.
+
+What the Progress tab says about a topic is an estimate from your latest answers. Points (XP) are given for work, whether or not the answers were right.
 
 ## Build and test
 

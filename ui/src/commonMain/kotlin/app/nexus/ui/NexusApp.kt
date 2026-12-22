@@ -34,6 +34,8 @@ import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.language.LanguagePicker
 import app.nexus.ui.language.LanguageStore
 import app.nexus.ui.language.LocalStrings
+import app.nexus.ui.learn.LearnScreen
+import app.nexus.ui.learn.LearnStore
 import app.nexus.ui.navigation.Destination
 import app.nexus.ui.navigation.Sidebar
 import app.nexus.ui.review.CardsStore
@@ -52,6 +54,7 @@ fun NexusApp(
     documents: DocumentsStore,
     study: StudyStore,
     cards: CardsStore,
+    learn: LearnStore,
     assistant: AssistantStore?,
     files: PlatformFiles?,
 ) {
@@ -77,7 +80,12 @@ fun NexusApp(
                             language.error?.let { ErrorBanner(it, onDismiss = language::dismissError) }
                             when (destination) {
                                 Destination.Dashboard -> ScrollingScreen(destination, expanded) {
-                                    DashboardScreen(dashboard, onReview = { destination = Destination.Review })
+                                    DashboardScreen(
+                                        repository = dashboard,
+                                        progress = learn.progress,
+                                        onReview = { destination = Destination.Review },
+                                        onLearn = { destination = Destination.Learn },
+                                    )
                                 }
                                 Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
                                 Destination.Documents -> DocumentsScreen(documents, files)
@@ -95,9 +103,7 @@ fun NexusApp(
                                         },
                                     )
                                 }
-                                Destination.Learn -> ScrollingScreen(destination, expanded) {
-                                    destination.plannedPhase?.let { PlannedNotice(it) }
-                                }
+                                Destination.Learn -> LearnScreen(learn)
                             }
                         }
                     }
@@ -136,13 +142,4 @@ private fun ScreenHeader(destination: Destination) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-}
-
-@Composable
-private fun PlannedNotice(phase: Int) {
-    Text(
-        text = LocalStrings.current.plannedFor(phase),
-        color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleMedium,
-    )
 }

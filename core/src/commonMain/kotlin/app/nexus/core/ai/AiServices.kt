@@ -27,4 +27,5 @@ class AiServices internal constructor(
     )
     val analysis = DocumentAnalysisService(manager, documents)
     val cards = CardGenerationService(manager, documents)
+    val lessons = LessonGenerationService(manager, documents)
 }

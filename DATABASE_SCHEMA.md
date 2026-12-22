@@ -11,8 +11,9 @@ The schema is defined only by the migrations in `core/src/commonMain/sqldelight/
 | `5.sqm` | 5 to 6 | Flashcard scheduling state, topics, images and answer choices |
 | `6.sqm` | 6 to 7 | Settings of the device |
 | `7.sqm` | 7 to 8 | Vectors for searching documents by meaning |
+| `8.sqm` | 8 to 9 | Skill, order and choices of questions, answers to them, sources and completion of lessons, topics of exams |
 
-The current version is 8. Version 1 is an empty database.
+The current version is 9. Version 1 is an empty database.
 
 ## Conventions
 
@@ -22,9 +23,9 @@ The current version is 8. Version 1 is an empty database.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `document_chunk_embedding`, `flashcard`, `flashcard_choice`, `review` and `setting`. The other tables are still empty.
+The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `document_chunk_embedding`, `flashcard`, `flashcard_choice`, `review`, `lesson`, `question`, `question_choice`, `question_answer`, `learning_session`, `achievement` and `setting`. The other tables are still empty.
 
-When a topic is deleted, `topic_id` of its notes, documents and flashcards is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
+When a topic is deleted, `topic_id` of its notes, documents, flashcards and lessons is set to null. When concepts get their screens, deleting a topic must handle them too.
 
 ## Document search
 
@@ -43,6 +44,15 @@ Deleting a document deletes the stored file, but its text stays in the database 
 - `image_path` is relative to the folder of the database. Deleting a card deletes its image.
 - Editing the choices of a card marks the old rows in `flashcard_choice` as deleted and adds new ones.
 
+## Lessons and exams
+
+- `question_type` is `CHOICE` or `OPEN`, and `skill_level` is `MEMORIZATION`, `UNDERSTANDING` or `APPLICATION`. Neither has a CHECK. `answer` belongs to open questions and is empty for the others, whose choices are in `question_choice`.
+- `first_chunk_id` and `last_chunk_id` are the section of a document that a lesson was drafted from.
+- `completed_at` is when the user last finished the lesson. Changing the lesson does not reset it.
+- Deleting a lesson does not mark its questions as deleted. Queries leave out questions of deleted lessons. The answers stay and still count for points, time and accuracy, but not for the estimate of a topic.
+- An exam is a `learning_session` of the kind `EXAM`. Its answers refer to it. `topic_id` is null for an exam over every topic.
+- `code` in `achievement` is the name of an `Achievement`. Do not rename those.
+
 ## Tables
 
 | Table | Purpose | Refers to |
@@ -59,20 +69,22 @@ Deleting a document deletes the stored file, but its text stays in the database 
 | `flashcard` | Card with its FSRS state and due date | `topic`, `concept`, `document_chunk` (all optional) |
 | `flashcard_choice` | One choice of a multiple-choice card | `flashcard` |
 | `review` | One answer to a card | `flashcard`, `learning_session` (optional) |
-| `learning_session` | A period of learning | |
-| `lesson` | Interactive lesson | `topic` (optional) |
+| `learning_session` | An exam | `topic` (optional) |
+| `lesson` | Interactive lesson | `topic`, `document_chunk` twice (all optional) |
 | `question` | Quiz or exam question | `lesson`, `concept`, `document_chunk` (all optional) |
-| `exercise` | Practical task, marked as memorization, understanding or application | `lesson`, `concept` (both optional) |
+| `question_choice` | One choice of a multiple-choice question | `question` |
+| `question_answer` | One answer to a question and how it was judged | `question`, `learning_session` (optional) |
+| `exercise` | Not used. A practical exercise is a `question` with the skill `APPLICATION` | `lesson`, `concept` (both optional) |
 | `achievement` | Achievement the user earned | |
 | `sync_event` | Change waiting to be synchronized | any table, by type and id |
 | `setting` | Choice of the user for this device, such as the language, by name | |
 
-`review` and `sync_event` are logs. Rows are meant to be added and not edited, so they have no `updated_at`, `version` or `deleted_at`.
+`review`, `question_answer` and `sync_event` are logs. Rows are meant to be added and not edited, so they have no `updated_at`, `version` or `deleted_at`.
 
 `setting` belongs to one device and is not meant to be synchronized, so it has no `id`, `version` or `deleted_at`.
 
 ## Changing the schema
 
-1. Add the next numbered file, such as `8.sqm`. Never edit a migration that a real database has already used.
+1. Add the next numbered file, such as `9.sqm`. Never edit a migration that a real database has already used.
 2. Run `.\dev.cmd :core:jvmTest`. The tests upgrade a database from every older version, compare the result with a new database, and check that existing data is still there.
 3. Update this document.

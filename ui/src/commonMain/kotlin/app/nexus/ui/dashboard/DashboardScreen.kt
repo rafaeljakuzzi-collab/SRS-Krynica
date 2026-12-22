@@ -14,54 +14,39 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.DashboardSummary
+import app.nexus.core.progress.LearningProgress
+import app.nexus.core.progress.ProgressRepository
+import app.nexus.ui.components.LoadedContent
 import app.nexus.ui.language.LocalStrings
-import kotlin.coroutines.cancellation.CancellationException
+import app.nexus.ui.learn.WeakAreas
 import kotlin.time.Clock
 
-private sealed interface DashboardState {
-    data object Loading : DashboardState
-    data class Loaded(val summary: DashboardSummary) : DashboardState
-    data class Failed(val cause: Throwable) : DashboardState
-}
+private data class DashboardContent(val summary: DashboardSummary, val progress: LearningProgress)
 
 @Composable
-internal fun DashboardScreen(repository: DashboardRepository, onReview: () -> Unit) {
-    var state by remember { mutableStateOf<DashboardState>(DashboardState.Loading) }
-    var attempt by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(repository, attempt) {
-        state = try {
-            DashboardState.Loaded(repository.loadSummary(Clock.System.now()))
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            DashboardState.Failed(failure)
-        }
-    }
-
-    when (val current = state) {
-        DashboardState.Loading -> Text(LocalStrings.current.loading, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        is DashboardState.Loaded -> Summary(current.summary, onReview)
-        is DashboardState.Failed -> LoadFailure(current.cause, onRetry = { attempt++ })
-    }
+internal fun DashboardScreen(
+    repository: DashboardRepository,
+    progress: ProgressRepository,
+    onReview: () -> Unit,
+    onLearn: () -> Unit,
+) {
+    LoadedContent(
+        load = { Clock.System.now().let { DashboardContent(repository.loadSummary(it), progress.load(it)) } },
+        describeFailure = LocalStrings.current::dashboardFailed,
+    ) { Summary(it.summary, it.progress, onReview, onLearn) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Summary(summary: DashboardSummary, onReview: () -> Unit) {
+private fun Summary(summary: DashboardSummary, progress: LearningProgress, onReview: () -> Unit, onLearn: () -> Unit) {
     val strings = LocalStrings.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DashboardCard(Modifier.fillMaxWidth()) {
@@ -76,6 +61,7 @@ private fun Summary(summary: DashboardSummary, onReview: () -> Unit) {
         ) {
             StatCard(strings.reviewsToday, summary.reviewsToday, Modifier.weight(1f))
             StatCard(strings.daysInARow, summary.streakDays.toLong(), Modifier.weight(1f))
+            StatCard(strings.points, progress.xp, Modifier.weight(1f))
         }
         UpcomingReviews(summary.upcomingReviews)
         FlowRow(
@@ -90,7 +76,8 @@ private fun Summary(summary: DashboardSummary, onReview: () -> Unit) {
         }
         DashboardCard(Modifier.fillMaxWidth()) {
             Text(strings.weakAreas, style = MaterialTheme.typography.titleMedium)
-            Muted(strings.plannedFor(6))
+            WeakAreas(progress.weakAreas)
+            TextButton(onClick = onLearn) { Text(strings.goToLessons) }
         }
     }
 }
@@ -120,7 +107,7 @@ private fun StatCard(label: String, count: Long, modifier: Modifier) {
 }
 
 @Composable
-private fun DashboardCard(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun DashboardCard(modifier: Modifier, content: @Composable () -> Unit) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
@@ -139,13 +126,4 @@ private fun Number(value: Long) {
 @Composable
 private fun Muted(text: String) {
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun LoadFailure(cause: Throwable, onRetry: () -> Unit) {
-    val strings = LocalStrings.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(strings.dashboardFailed(cause), color = MaterialTheme.colorScheme.error)
-        Button(onClick = onRetry) { Text(strings.tryAgain) }
-    }
 }

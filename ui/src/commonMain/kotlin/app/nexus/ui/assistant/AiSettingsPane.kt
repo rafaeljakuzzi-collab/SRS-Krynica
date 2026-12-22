@@ -49,7 +49,7 @@ internal fun AiSettingsPane(store: AssistantStore, settings: AiSettings) {
         Text(strings.leavesThisComputer, color = MaterialTheme.colorScheme.error)
     }
     if (store.working) {
-        WorkingRow(store) { strings.modelWorking }
+        WorkingRow(store.progress, store::stop) { strings.modelWorking }
     } else {
         Button(onClick = { store.connect() }) { Text(strings.connect) }
     }

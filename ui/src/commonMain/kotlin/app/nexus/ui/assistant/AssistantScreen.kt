@@ -67,7 +67,7 @@ internal fun AssistantScreen(store: AssistantStore, onOpenSource: (AnswerSource)
 }
 
 @Composable
-private fun ScrollingPane(content: @Composable () -> Unit) {
+internal fun ScrollingPane(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(16.dp),
@@ -78,14 +78,14 @@ private fun ScrollingPane(content: @Composable () -> Unit) {
 
 /** Shown while the model works, with a way to stop it. */
 @Composable
-internal fun WorkingRow(store: AssistantStore, describeProgress: (Progress) -> String) {
+internal fun WorkingRow(progress: Progress?, onStop: () -> Unit, describeProgress: (Progress) -> String) {
     val strings = LocalStrings.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        Muted(store.progress?.takeIf { it.total > 1 }?.let(describeProgress) ?: strings.modelWorking, Modifier.weight(1f))
-        TextButton(onClick = store::stop) { Text(strings.stop) }
+        Muted(progress?.takeIf { it.total > 1 }?.let(describeProgress) ?: strings.modelWorking, Modifier.weight(1f))
+        TextButton(onClick = onStop) { Text(strings.stop) }
     }
 }

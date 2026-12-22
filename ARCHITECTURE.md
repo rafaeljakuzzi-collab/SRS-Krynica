@@ -50,6 +50,14 @@ The text is stored in parts of at most 2,000 characters, and a part never spans 
 
 In `ui`, `StudyStore` holds the state of the Study tab and `CardsStore` that of the Cards tab. `StudyStore` hides the answer before it saves a rating, so that pressing a key twice cannot rate a card twice.
 
+## Lessons, exams and progress
+
+`LessonRepository` in `core` stores lessons with their questions, the answers to them, and exams. `QuestionContent` holds the rules for a finished question, and `Attempt` grades a multiple-choice answer. `pickEvenly` draws the questions of an exam so that every skill is tested.
+
+`ProgressRepository` calculates points, days, accuracy, the estimate for each topic and the weak areas from the stored reviews and answers. Only achievements are stored, because the time they were earned cannot always be calculated later.
+
+In `ui`, `LearnStore` combines `LessonsStore`, which holds the open lesson, its editor, the practice and the drafting with AI, and `ExamStore`. Practice stores each answer when the user goes on. An exam is stored as a whole when the user saves the result.
+
 ## AI
 
 ```
@@ -64,11 +72,12 @@ AssistantStore ──> services ──> AiManager ──> AiProvider ──> LM 
 - `RetrievalService` finds the parts of documents for a question. It combines the search by meaning of `EmbeddingService` with a search by word.
 - `DocumentAnalysisService` summarizes a document. A long one is read in batches, and then the summaries are summarized.
 - `CardGenerationService` writes flashcards and quiz questions, and leaves out those that are not valid.
+- `LessonGenerationService` drafts a lesson about one section of a document: first the text, then the questions, with a list for each skill.
 - `Evidence` compares statements with the texts they should come from. References in answers and the sources of cards depend on it, not on the model alone.
 
 `HttpTransport` is the part that differs between platforms. Only Windows has an implementation, `JvmHttpTransport`. Cancelling a request closes the connection, which stops the model.
 
-`AssistantStore` in `ui` holds the state of the screen. The model does one thing at a time. Generated notes and cards stay in this store until the user saves them.
+`AssistantStore` in `ui` holds the state of the screen. The model does one thing at a time. Generated notes and cards stay in this store until the user saves them. A drafted lesson stays in the lesson editor of `LessonsStore`.
 
 ## Languages
 

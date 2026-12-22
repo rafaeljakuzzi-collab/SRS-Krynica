@@ -17,6 +17,7 @@ import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.language.LanguageStore
 import app.nexus.ui.language.Strings
 import app.nexus.ui.language.languageOf
+import app.nexus.ui.learn.LearnStore
 import app.nexus.ui.review.CardsStore
 import app.nexus.ui.review.StudyStore
 import java.awt.Desktop
@@ -60,6 +61,7 @@ fun main() {
         val documents = DocumentsStore(core.documents, core.knowledge, scope)
         val study = StudyStore(core.flashcards, scope)
         val cards = CardsStore(core.flashcards, core.knowledge, scope)
+        val learn = LearnStore(core.lessons, core.knowledge, core.documents, core.ai?.lessons, core.progress, scope)
         val assistant = core.ai?.let { AssistantStore(it, core.documents, core.knowledge, core.flashcards, scope) }
         application(exitProcessOnExit = false) {
             Window(
@@ -80,7 +82,7 @@ fun main() {
                         loadImage = ::loadImage,
                     )
                 }
-                NexusApp(language, core.dashboard, knowledge, documents, study, cards, assistant, files)
+                NexusApp(language, core.dashboard, knowledge, documents, study, cards, learn, assistant, files)
             }
         }
         scope.cancel()

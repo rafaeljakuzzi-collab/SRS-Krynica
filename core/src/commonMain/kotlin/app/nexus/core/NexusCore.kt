@@ -15,6 +15,10 @@ import app.nexus.core.flashcards.ReviewScheduler
 import app.nexus.core.flashcards.SqlFlashcardRepository
 import app.nexus.core.knowledge.KnowledgeRepository
 import app.nexus.core.knowledge.SqlKnowledgeRepository
+import app.nexus.core.lessons.LessonRepository
+import app.nexus.core.lessons.SqlLessonRepository
+import app.nexus.core.progress.ProgressRepository
+import app.nexus.core.progress.SqlProgressRepository
 import app.nexus.core.settings.SettingsRepository
 import app.nexus.core.settings.SqlSettingsRepository
 import kotlin.time.Clock
@@ -38,6 +42,8 @@ class NexusCore internal constructor(
     val documents: DocumentRepository = SqlDocumentRepository(database, ioDispatcher, Clock.System, documentFiles)
     val flashcards: FlashcardRepository =
         SqlFlashcardRepository(database, ioDispatcher, Clock.System, scheduler, cardImages)
+    val lessons: LessonRepository = SqlLessonRepository(database, ioDispatcher, Clock.System)
+    val progress: ProgressRepository = SqlProgressRepository(database, ioDispatcher, dayOf)
     val settings: SettingsRepository = SqlSettingsRepository(database, ioDispatcher, Clock.System)
 
     /** Null on devices where AI is not available yet. */

@@ -9,5 +9,13 @@ SELECT
 reviewTimes:
 SELECT reviewed_at FROM review ORDER BY reviewed_at DESC;
 
+-- Everything that makes a day a learning day.
+learningTimes:
+SELECT reviewed_at AS learned_at FROM review
+UNION ALL
+SELECT answered_at FROM question_answer
+UNION ALL
+SELECT completed_at FROM lesson WHERE completed_at IS NOT NULL;
+
 dueTimes:
 SELECT due_at FROM flashcard WHERE deleted_at IS NULL AND is_suspended = 0 AND due_at <= :until;

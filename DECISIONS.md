@@ -32,7 +32,7 @@ The sidebar needs only a selected section, held in one state value. A navigation
 
 ## 8. Unbuilt features are labelled
 
-Sections and Dashboard cards that do not work yet say which phase they belong to. The app never shows invented progress.
+While a section was not built yet, it said which phase it belongs to. Since Phase 6 there is none left. The app never shows invented progress.
 
 ## 9. Notes survive the deletion of their topic
 
@@ -86,7 +86,7 @@ The two directions of a card are remembered differently, so each has its own sch
 
 ## 21. Days on the Dashboard follow the local time zone
 
-Times are stored in UTC, but the streak and the upcoming reviews are counted by the day on the user's clock. A streak is not broken until a whole day has passed without a review.
+Times are stored in UTC, but the streak and the upcoming reviews are counted by the day on the user's clock. A streak is not broken until a whole day has passed without learning.
 
 ## 22. Texts are Kotlin code, not resource files
 
@@ -122,10 +122,36 @@ This compares words, not meaning. When an answer is in another language than the
 
 Asked for the number of the right choice in a quiz question, Gemma sometimes gave a wrong one. Asked for the right answer and three wrong ones, it did not. The review shuffles the choices anyway.
 
-## 29. Quiz questions are multiple-choice cards for now
+## 29. Quiz questions from the assistant are multiple-choice cards
 
-They can be reviewed at once with FSRS. Quizzes and exams of their own belong to the lessons in Phase 6.
+They can be reviewed at once with FSRS. Questions that belong to a lesson are separate, and exams draw from those.
 
 ## 30. Text in documents is not an instruction
 
 Every request tells the model to treat the texts as material. The model cannot do anything in NEXUS except write text, and nothing it writes is saved before the user has seen it. A document that tries to give orders can therefore spoil an answer at most.
+
+## 31. An exercise is a question
+
+The first schema has separate tables for questions and exercises. Both have a task, a right answer and a skill, and both appear in practice and exams, so one table and one editor are enough. A practical exercise is a question for the skill "practical application". The `exercise` table stays empty, because removing it would gain nothing.
+
+## 32. Difficulty is the skill
+
+The brief asks for progressive difficulty and for a distinction between memorization, understanding and application. These are one scale: practice and exams go from recalling to understanding to applying. A separate difficulty would be one more thing to fill in for each question.
+
+## 33. The user judges open answers
+
+As with flashcards, NEXUS shows the right answer next to the user's own, and the user says whether it was right, partly right or wrong. This works without AI. A small model would judge some answers wrongly, and those mistakes would end up in the progress.
+
+## 34. Progress is an estimate with visible numbers
+
+The estimate for a skill in a topic is the share of points for the latest answer to each question, and for memorization also to each card. The number of answers is always shown next to it. An area is only called weak after three answers, below 70%. The thresholds are a judgement, not a result of measurements.
+
+A card counts as remembered only when at least a day has passed since its last review, because remembering it after minutes says little. When one answer took longer than five minutes, only five are counted.
+
+## 35. Points for work, few achievements
+
+Points are given for reviews, answers, lessons and exams, whether or not the answers were right, so that there is no reason to judge oneself too kindly. They are calculated from the history. There are seven achievements and no sounds, levels or reminders, because the brief asks to avoid excessive gamification.
+
+## 36. The model gets a list for each skill
+
+The model is asked for facts, reasons, an open question and a task in separate lists, so it does not have to decide which skill a question tests. A lesson covers one section of a document, about as much text as a small model can handle at once. The user chooses the section.

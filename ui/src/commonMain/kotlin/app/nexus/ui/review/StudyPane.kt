@@ -181,7 +181,7 @@ private fun Strings.choiceText(type: CardType, choice: Choice): String = when {
 }
 
 @Composable
-private fun ChoiceRow(text: String, isCorrect: Boolean, isChosen: Boolean, revealed: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(text: String, isCorrect: Boolean, isChosen: Boolean, revealed: Boolean, onClick: () -> Unit) {
     val strings = LocalStrings.current
     val colors = MaterialTheme.colorScheme
     val mark = when {

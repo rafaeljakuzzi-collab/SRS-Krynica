@@ -15,18 +15,29 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.DashboardSummary
+import app.nexus.core.lessons.AnswerResult
+import app.nexus.core.lessons.GivenAnswer
+import app.nexus.core.lessons.LessonContent
+import app.nexus.core.lessons.LessonQuestion
+import app.nexus.core.lessons.QuestionContent
+import app.nexus.core.lessons.QuestionType
+import app.nexus.core.lessons.Skill
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.language.LanguageStore
+import app.nexus.ui.learn.LearnStore
 import app.nexus.ui.review.CardsStore
 import app.nexus.ui.review.StudyStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
@@ -53,13 +64,14 @@ class NexusAppTest {
         sidebarItem("Learn").performClick()
 
         sidebarItem("Learn").assertIsSelected()
-        onNodeWithText("Planned for Phase 6").assertIsDisplayed()
+        awaitText("No lessons here yet.")
     }
 
     @Test
     fun `dashboard shows counts from the database`() = runComposeUiTest {
         showApp(wide) { DashboardSummary(11, 22, 33, 44, 55, reviewsToday = 66, streakDays = 77, List(7) { 80L + it }) }
 
+        awaitText("11")
         listOf("11", "22", "33", "44", "55", "66", "77", "80", "86").forEach { onNodeWithText(it).assertExists() }
     }
 
@@ -72,10 +84,10 @@ class NexusAppTest {
             emptySummary.copy(subjects = 77)
         }
 
-        onNodeWithText("disk unavailable", substring = true).assertIsDisplayed()
+        awaitText("The dashboard could not be loaded: disk unavailable")
         onNodeWithText("Try again").performClick()
 
-        onNodeWithText("77").assertExists()
+        awaitText("77")
     }
 
     @Test
@@ -91,6 +103,7 @@ class NexusAppTest {
     fun `dashboard leads to the due reviews`() = runComposeUiTest {
         showApp(wide) { emptySummary.copy(reviewsDue = 3) }
 
+        awaitText("Review now")
         onNodeWithText("Review now").performClick()
 
         awaitReviewSection()
@@ -103,10 +116,10 @@ class NexusAppTest {
 
         onNodeWithText("English").performClick()
         onNodeWithText("Polski").performClick()
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Nauka").fetchSemanticsNodes().isNotEmpty() }
+        awaitText("Nauka")
         sidebarItem("Nauka").performClick()
 
-        onNodeWithText("Planowane w fazie 6").assertIsDisplayed()
+        awaitText("Nie ma tu jeszcze lekcji.")
         waitUntil(timeoutMillis = 5_000) { runBlocking { temporary.core.settings.get("language") } == "pl" }
     }
 
@@ -134,8 +147,31 @@ class NexusAppTest {
         onNodeWithText("The assistant is only available in the Windows app for now.").assertIsDisplayed()
     }
 
-    private fun ComposeUiTest.awaitReviewSection() = waitUntil(timeoutMillis = 5_000) {
-        onAllNodesWithText("No cards to study yet.").fetchSemanticsNodes().size == 1
+    @Test
+    fun `dashboard names weak areas and leads to the lessons`() = runComposeUiTest {
+        runBlocking {
+            val topic = temporary.core.knowledge.createTopic(temporary.core.knowledge.createSubject("Python"), null, "Lists")
+            val question = LessonQuestion(QuestionContent(QuestionType.OPEN, Skill.APPLICATION, "Question", "Answer"))
+            val lessons = temporary.core.lessons
+            val id = lessons.create(LessonContent("Lesson", "", List(3) { question }), topic)
+            lessons.lesson(id)?.questions?.forEach {
+                lessons.answer(GivenAnswer(it.id, "", AnswerResult.WRONG), Clock.System.now(), 1.seconds)
+            }
+        }
+        showApp(wide)
+
+        awaitText("Python / Lists")
+        onNodeWithText("Practical application: 0 of 3 points").assertExists()
+        onNodeWithText("Go to lessons").performScrollTo().performClick()
+
+        sidebarItem("Learn").assertIsSelected()
+        awaitText("Lesson")
+    }
+
+    private fun ComposeUiTest.awaitReviewSection() = awaitText("No cards to study yet.")
+
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 5_000) {
+        onAllNodesWithText(text).fetchSemanticsNodes().size == 1
     }
 
     private fun ComposeUiTest.sidebarItem(label: String) = onNode(isSelectable() and hasText(label))
@@ -152,8 +188,11 @@ class NexusAppTest {
             val documents = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
             val study = remember { StudyStore(temporary.core.flashcards, scope) }
             val cards = remember { CardsStore(temporary.core.flashcards, temporary.core.knowledge, scope) }
+            val learn = remember {
+                temporary.core.run { LearnStore(lessons, knowledge, this.documents, null, progress, scope) }
+            }
             Box(Modifier.requiredSize(size)) {
-                NexusApp(language, repository, store, documents, study, cards, assistant = null, files = null)
+                NexusApp(language, repository, store, documents, study, cards, learn, assistant = null, files = null)
             }
         }
         // The interface appears once the stored language is loaded.

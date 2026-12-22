@@ -74,7 +74,7 @@ internal fun CreatePane(store: AssistantStore) {
         }
     }
     when {
-        store.working -> WorkingRow(store) { strings.readingPart(it.done + 1, it.total) }
+        store.working -> WorkingRow(store.progress, store::stop) { strings.readingPart(it.done + 1, it.total) }
         !store.hasDrafts -> Button(
             onClick = { store.create(strings::noteText) },
             enabled = store.document != null,

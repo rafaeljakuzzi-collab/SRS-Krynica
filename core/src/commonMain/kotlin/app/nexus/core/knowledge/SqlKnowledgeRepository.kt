@@ -147,6 +147,7 @@ internal class SqlKnowledgeRepository(
         queries.unfileNotesOfTopic(now, id)
         database.documentsQueries.unfileDocumentsOfTopic(now, id)
         database.flashcardsQueries.unfileCardsOfTopic(now, id)
+        database.lessonsQueries.unfileLessonsOfTopic(now, id)
         queries.deleteTopic(now, id).requireChanged(id)
     }
 

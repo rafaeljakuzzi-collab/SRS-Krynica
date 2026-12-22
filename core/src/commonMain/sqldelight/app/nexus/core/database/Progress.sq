@@ -1,0 +1,70 @@
+activityTotals:
+SELECT
+    (SELECT count(*) FROM review) AS reviews,
+    (SELECT count(*) FROM question_answer) AS answers,
+    (SELECT count(*) FROM lesson WHERE completed_at IS NOT NULL) AS lessons,
+    (SELECT count(*) FROM learning_session WHERE kind = 'EXAM') AS exams;
+
+reviewDurations:
+SELECT duration_ms FROM review WHERE duration_ms IS NOT NULL;
+
+answerDurations:
+SELECT duration_ms FROM question_answer WHERE duration_ms IS NOT NULL;
+
+examDurations:
+SELECT
+    learning_session.started_at,
+    learning_session.ended_at,
+    (SELECT count(*) FROM question_answer WHERE learning_session_id = learning_session.id) AS answers
+FROM learning_session
+WHERE learning_session.kind = 'EXAM' AND learning_session.ended_at IS NOT NULL;
+
+-- Remembering a card minutes after seeing it says little, so only longer breaks count.
+recalledCards:
+SELECT count(*) AS total, count(CASE WHEN review.rating != 'AGAIN' THEN 1 END) AS recalled
+FROM review
+WHERE review.reviewed_at >= :since AND review.reviewed_at - (
+    SELECT max(earlier.reviewed_at)
+    FROM review AS earlier
+    WHERE earlier.flashcard_id = review.flashcard_id AND earlier.reviewed_at < review.reviewed_at
+) >= :minimumBreak;
+
+answerResults:
+SELECT result FROM question_answer WHERE answered_at >= :since;
+
+latestAnswers:
+SELECT lesson.topic_id, question.skill_level, question_answer.result
+FROM question
+JOIN lesson ON lesson.id = question.lesson_id
+JOIN question_answer ON question_answer.id = (
+    SELECT latest.id
+    FROM question_answer AS latest
+    WHERE latest.question_id = question.id
+    ORDER BY latest.answered_at DESC, latest.created_at DESC, latest.id
+    LIMIT 1
+)
+WHERE question.deleted_at IS NULL AND lesson.deleted_at IS NULL;
+
+latestRatings:
+SELECT flashcard.topic_id, review.rating
+FROM flashcard
+JOIN review ON review.id = (
+    SELECT latest.id
+    FROM review AS latest
+    WHERE latest.flashcard_id = flashcard.id
+    ORDER BY latest.reviewed_at DESC, latest.created_at DESC, latest.id
+    LIMIT 1
+)
+WHERE flashcard.deleted_at IS NULL;
+
+topicNames:
+SELECT topic.id, topic.name, subject.name AS subject_name
+FROM topic
+JOIN subject ON subject.id = topic.subject_id
+WHERE topic.deleted_at IS NULL;
+
+earnedAchievements:
+SELECT code, earned_at FROM achievement WHERE deleted_at IS NULL;
+
+insertAchievement:
+INSERT INTO achievement(id, code, earned_at, created_at, updated_at) VALUES (:id, :code, :now, :now, :now);

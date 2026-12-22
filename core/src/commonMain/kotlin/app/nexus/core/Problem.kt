@@ -3,6 +3,7 @@ package app.nexus.core
 /** A mistake or obstacle that the user can understand. The interface words it in the user's language. */
 enum class Problem {
     NAME_MISSING,
+    TITLE_MISSING,
     TAG_NAME_TAKEN,
     QUESTION_MISSING,
     ANSWER_MISSING,

@@ -57,8 +57,12 @@
 
 ## Phase 6: Interactive learning
 
-- [ ] Lessons, exercises and exams
-- [ ] Learning progress, weak areas and achievements
+- [x] Lessons with multiple-choice and open questions, for memorization, understanding and practical application
+- [x] Practice from easy to hard, and exams with a history of results
+- [x] Lessons drafted from a document by the local AI, editable before saving
+- [x] Learning progress by topic and skill, weak areas, points and achievements
+- [ ] Open answers judged by the AI (the user judges them for now)
+- [ ] Recently imported documents on the Dashboard (in the brief's list for the Dashboard)
 
 ## Phase 7: Android
 

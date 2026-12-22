@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 private const val CARDS_PER_REQUEST = 5
-private const val WRONG_ANSWERS = 3
+internal const val WRONG_ANSWERS = 3
 
 enum class CardKind { FLASHCARD, QUIZ }
 
@@ -48,7 +48,7 @@ class CardGenerationService internal constructor(
     private suspend fun generate(parts: List<DocumentPart>, kind: CardKind, count: Int): List<GeneratedCard> =
         ai.chatJson(
             messages = listOf(
-                AiMessage(AiRole.SYSTEM, "Write exactly $count ${kind.instruction} $RULES"),
+                AiMessage(AiRole.SYSTEM, "Write exactly $count ${kind.instruction} $QUESTION_RULES"),
                 AiMessage(AiRole.USER, numbered(parts.map { it.text })),
             ),
             schema = objectSchema("cards" to arraySchema(kind.schema) { put("maxItems", count) }),
@@ -71,13 +71,13 @@ private val CardKind.instruction: String
                 "explanation: one sentence on why it is right."
     }
 
-private const val RULES =
+internal const val QUESTION_RULES =
     "Each question must be understandable without seeing the texts, " +
         "so never mention the texts or their numbers in it. Use only facts from the texts and do not repeat a question. " +
         "Write in the language of the texts, without Markdown. " +
         TEXTS_ARE_DATA
 
-private val CardKind.schema: JsonObject
+internal val CardKind.schema: JsonObject
     get() = when (this) {
         CardKind.FLASHCARD -> objectSchema("question" to TextSchema, "answer" to TextSchema)
         CardKind.QUIZ -> objectSchema(
@@ -107,10 +107,10 @@ private fun CardKind.readCards(json: JsonObject, parts: List<DocumentPart>): Lis
 }
 
 /** Without the wrong choices, which would lead to other texts. */
-private fun answerOf(content: CardContent): String =
+internal fun answerOf(content: CardContent): String =
     content.back + " " + content.choices.filter { it.isCorrect }.joinToString(" ") { it.text }
 
-private fun CardKind.readContent(card: JsonObject): CardContent = when (this) {
+internal fun CardKind.readContent(card: JsonObject): CardContent = when (this) {
     CardKind.FLASHCARD -> CardContent(CardType.BASIC, card.requiredText("question"), card.requiredText("answer"))
     CardKind.QUIZ -> {
         val wrong = card["wrong_answers"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content.trim() }

@@ -4,6 +4,9 @@ import app.nexus.core.Problem
 import app.nexus.core.ProblemException
 import app.nexus.core.documents.ImportResult
 import app.nexus.core.flashcards.Rating
+import app.nexus.core.lessons.LessonSource
+import app.nexus.core.lessons.QuestionProblemException
+import app.nexus.core.progress.Share
 import app.nexus.ui.language.Language
 import app.nexus.ui.language.Strings
 import kotlin.test.Test
@@ -38,6 +41,19 @@ class StringsTest {
             listOf("1 strona", "2 strony", "5 stron", "12 stron", "21 stron", "22 strony", "112 stron"),
             listOf<Long>(1, 2, 5, 12, 21, 22, 112).map(polish::pageCount),
         )
+    }
+
+    @Test
+    fun `words points, pages and question problems`() {
+        assertEquals("1.5 of 2 points" to "3 z 4 pkt", english.points(1.5, 2) to polish.points(3.0, 4))
+        assertEquals("Źródło: Rzym, strony 3–7", polish.source(LessonSource("Rzym", 3, 7)))
+        assertEquals("Source: Rome, page 3", english.source(LessonSource("Rome", 3, 3)))
+        assertEquals("Source: Rome", english.source(LessonSource("Rome", null, null)))
+        assertEquals("Strony 1–2" to "Part 2 of 5", polish.section(1, 5, 1, 2) to english.section(2, 5, null, null))
+        assertEquals("Pytanie 2: Wpisz odpowiedź.", polish.describe(QuestionProblemException(2, Problem.ANSWER_MISSING)))
+        assertEquals("5 pytań", polish.questionCount(5))
+        assertEquals("–" to "75%", english.percent(null) to english.percent(Share(1.5, 2)))
+        assertEquals("0 min" to "2 h 5 min", english.timeSpent(20.seconds) to english.timeSpent(125.minutes))
     }
 
     @Test

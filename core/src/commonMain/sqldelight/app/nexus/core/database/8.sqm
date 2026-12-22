@@ -1,0 +1,40 @@
+-- Lessons with questions, exams and the history of answers.
+
+ALTER TABLE lesson ADD COLUMN first_chunk_id TEXT REFERENCES document_chunk(id);
+ALTER TABLE lesson ADD COLUMN last_chunk_id TEXT REFERENCES document_chunk(id);
+ALTER TABLE lesson ADD COLUMN completed_at INTEGER;
+
+ALTER TABLE question ADD COLUMN skill_level TEXT NOT NULL DEFAULT 'UNDERSTANDING';
+ALTER TABLE question ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE learning_session ADD COLUMN topic_id TEXT REFERENCES topic(id);
+
+CREATE TABLE question_choice (
+    id TEXT NOT NULL PRIMARY KEY,
+    question_id TEXT NOT NULL REFERENCES question(id),
+    position INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    is_correct INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at INTEGER
+);
+
+CREATE INDEX question_choice_question ON question_choice(question_id);
+
+-- Like review, rows are only ever added. An answer in an exam belongs to its learning_session.
+CREATE TABLE question_answer (
+    id TEXT NOT NULL PRIMARY KEY,
+    question_id TEXT NOT NULL REFERENCES question(id),
+    learning_session_id TEXT REFERENCES learning_session(id),
+    answer TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('RIGHT', 'PARTLY', 'WRONG')),
+    answered_at INTEGER NOT NULL,
+    duration_ms INTEGER,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX question_answer_question ON question_answer(question_id, answered_at);
+CREATE INDEX question_answer_session ON question_answer(learning_session_id);
+CREATE INDEX question_answer_time ON question_answer(answered_at);

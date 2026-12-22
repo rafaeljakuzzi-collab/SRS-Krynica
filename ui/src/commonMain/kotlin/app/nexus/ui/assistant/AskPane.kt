@@ -50,7 +50,7 @@ internal fun AskPane(store: AssistantStore, onOpenSource: (AnswerSource) -> Unit
             if (store.conversation.isEmpty()) item { Muted(strings.askHint) }
             items(store.conversation) { ExchangeView(it, onOpenSource) }
         }
-        if (store.working) WorkingRow(store) { strings.preparingDocuments(it.done, it.total) }
+        if (store.working) WorkingRow(store.progress, store::stop) { strings.preparingDocuments(it.done, it.total) }
         QuestionField(store)
     }
 }

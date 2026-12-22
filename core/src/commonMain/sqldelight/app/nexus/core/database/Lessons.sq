@@ -1,0 +1,98 @@
+liveLessons:
+SELECT
+    lesson.id,
+    lesson.topic_id,
+    lesson.title,
+    lesson.completed_at,
+    (SELECT count(*) FROM question WHERE question.lesson_id = lesson.id AND question.deleted_at IS NULL) AS question_count
+FROM lesson
+WHERE lesson.deleted_at IS NULL AND (:topicId IS NULL OR lesson.topic_id = :topicId)
+ORDER BY lesson.created_at DESC, lesson.id;
+
+liveLesson:
+SELECT * FROM lesson WHERE id = :id AND deleted_at IS NULL;
+
+insertLesson:
+INSERT INTO lesson(id, topic_id, title, body, first_chunk_id, last_chunk_id, created_at, updated_at)
+VALUES (:id, :topicId, :title, :body, :firstChunkId, :lastChunkId, :now, :now);
+
+updateLesson:
+UPDATE lesson SET title = :title, body = :body, updated_at = :now, version = version + 1
+WHERE id = :id AND deleted_at IS NULL;
+
+moveLesson:
+UPDATE lesson SET topic_id = :topicId, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+unfileLessonsOfTopic:
+UPDATE lesson SET topic_id = NULL, updated_at = :now, version = version + 1
+WHERE topic_id = :topicId AND deleted_at IS NULL;
+
+completeLesson:
+UPDATE lesson SET completed_at = :completedAt, updated_at = :now, version = version + 1
+WHERE id = :id AND deleted_at IS NULL;
+
+deleteLesson:
+UPDATE lesson SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+chunkSource:
+SELECT document.title, document_chunk.page_number
+FROM document_chunk
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_chunk.id = :chunkId AND document.deleted_at IS NULL;
+
+liveQuestions:
+SELECT * FROM question WHERE lesson_id = :lessonId AND deleted_at IS NULL ORDER BY position, id;
+
+-- Questions of deleted lessons are not deleted themselves.
+questionsForExam:
+SELECT question.*, lesson.topic_id
+FROM question
+JOIN lesson ON lesson.id = question.lesson_id
+WHERE question.deleted_at IS NULL AND lesson.deleted_at IS NULL;
+
+insertQuestion:
+INSERT INTO question(
+    id, lesson_id, source_chunk_id, question_type, skill_level, prompt, answer, explanation, position, created_at, updated_at
+)
+VALUES (
+    :id, :lessonId, :sourceChunkId, :questionType, :skillLevel, :prompt, :answer, :explanation, :position, :now, :now
+);
+
+updateQuestion:
+UPDATE question
+SET question_type = :questionType, skill_level = :skillLevel, prompt = :prompt, answer = :answer,
+    explanation = :explanation, position = :position, updated_at = :now, version = version + 1
+WHERE id = :id AND lesson_id = :lessonId AND deleted_at IS NULL;
+
+deleteQuestion:
+UPDATE question SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id AND deleted_at IS NULL;
+
+liveQuestionChoices:
+SELECT text, is_correct FROM question_choice WHERE question_id = :questionId AND deleted_at IS NULL ORDER BY position;
+
+insertQuestionChoice:
+INSERT INTO question_choice(id, question_id, position, text, is_correct, created_at, updated_at)
+VALUES (:id, :questionId, :position, :text, :isCorrect, :now, :now);
+
+deleteQuestionChoices:
+UPDATE question_choice SET deleted_at = :now, updated_at = :now, version = version + 1
+WHERE question_id = :questionId AND deleted_at IS NULL;
+
+insertAnswer:
+INSERT INTO question_answer(id, question_id, learning_session_id, answer, result, answered_at, duration_ms, created_at)
+VALUES (:id, :questionId, :sessionId, :answer, :result, :answeredAt, :durationMs, :now);
+
+insertExam:
+INSERT INTO learning_session(id, kind, topic_id, started_at, ended_at, created_at, updated_at)
+VALUES (:id, 'EXAM', :topicId, :startedAt, :endedAt, :now, :now);
+
+-- The topic keeps its name here after it was deleted.
+exams:
+SELECT learning_session.id, topic.name AS topic_name, learning_session.ended_at
+FROM learning_session
+LEFT JOIN topic ON topic.id = learning_session.topic_id
+WHERE learning_session.kind = 'EXAM' AND learning_session.deleted_at IS NULL
+ORDER BY learning_session.ended_at DESC, learning_session.id;
+
+examResults:
+SELECT learning_session_id, result FROM question_answer WHERE learning_session_id IS NOT NULL;

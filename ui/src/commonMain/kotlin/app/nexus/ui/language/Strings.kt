@@ -6,6 +6,14 @@ import app.nexus.core.ProblemException
 import app.nexus.core.documents.ImportResult
 import app.nexus.core.flashcards.CardType
 import app.nexus.core.flashcards.Rating
+import app.nexus.core.lessons.AnswerResult
+import app.nexus.core.lessons.LessonSource
+import app.nexus.core.lessons.QuestionProblemException
+import app.nexus.core.lessons.QuestionType
+import app.nexus.core.lessons.Skill
+import app.nexus.core.progress.Achievement
+import app.nexus.core.progress.Share
+import app.nexus.core.progress.TopicName
 import app.nexus.ui.assistant.Creation
 import app.nexus.ui.navigation.Destination
 import kotlin.math.roundToInt
@@ -40,7 +48,7 @@ class Strings(private val language: Language) {
     val languageLabel = text("Language", "Język")
     fun actionsFor(item: String) = text("Actions for $item", "Działania: $item")
     fun deleteQuestion(item: String) = text("Delete “$item”?", "Usunąć „$item”?")
-    fun plannedFor(phase: Int) = text("Planned for Phase $phase", "Planowane w fazie $phase")
+    fun ago(duration: Duration) = text("${duration(duration)} ago", "${duration(duration)} temu")
 
     // Sections
     fun label(destination: Destination) = when (destination) {
@@ -76,7 +84,8 @@ class Strings(private val language: Language) {
     val notes = text("Notes", "Notatki")
     val documents = text("Documents", "Dokumenty")
     val flashcards = text("Flashcards", "Fiszki")
-    val weakAreas = text("Weak areas and achievements", "Słabe punkty i osiągnięcia")
+    val weakAreas = text("Weak areas", "Słabe punkty")
+    val goToLessons = text("Go to lessons", "Przejdź do lekcji")
     val upcomingReviews = text("Upcoming reviews", "Nadchodzące powtórki")
     val tryAgain = text("Try again", "Spróbuj ponownie")
     fun upcomingDay(daysFromNow: Int) = if (daysFromNow == 0) text("Today", "Dziś") else "+$daysFromNow d"
@@ -98,16 +107,16 @@ class Strings(private val language: Language) {
     val newSubject = text("New subject", "Nowy przedmiot")
     val renameSubject = text("Rename subject", "Zmień nazwę przedmiotu")
     val deleteSubjectConsequence = text(
-        "Its topics are deleted too. Their notes, documents and flashcards are kept under Unfiled.",
-        "Jego tematy też zostaną usunięte. Ich notatki, dokumenty i fiszki zostaną zachowane jako „Bez tematu”.",
+        "Its topics are deleted too. Their notes, documents, flashcards and lessons are kept under Unfiled.",
+        "Jego tematy też zostaną usunięte. Ich notatki, dokumenty, fiszki i lekcje zostaną zachowane jako „Bez tematu”.",
     )
     val tags = text("Tags", "Tagi")
     val addTopic = text("Add topic", "Dodaj temat")
     val addSubtopic = text("Add subtopic", "Dodaj podtemat")
     val renameTopic = text("Rename topic", "Zmień nazwę tematu")
     val deleteTopicConsequence = text(
-        "Its subtopics are deleted too. All their notes, documents and flashcards are kept under Unfiled.",
-        "Jego podtematy też zostaną usunięte. Wszystkie ich notatki, dokumenty i fiszki zostaną zachowane jako „Bez tematu”.",
+        "Its subtopics are deleted too. All their notes, documents, flashcards and lessons are kept under Unfiled.",
+        "Jego podtematy też zostaną usunięte. Wszystkie ich notatki, dokumenty, fiszki i lekcje zostaną zachowane jako „Bez tematu”.",
     )
     val renameTag = text("Rename tag", "Zmień nazwę tagu")
     val deleteTagConsequence = text(
@@ -299,9 +308,9 @@ class Strings(private val language: Language) {
         else -> text("Due in ", "Powtórka za ") + duration(dueAt - now)
     }
 
-    fun pastReview(rating: Rating, ago: Duration, nextAfter: Duration?): String {
+    fun pastReview(rating: Rating, sinceReview: Duration, nextAfter: Duration?): String {
         val next = nextAfter?.let { text(", next after ", ", następny termin za ") + duration(it) }.orEmpty()
-        return "${label(rating)}, ${duration(ago)} ${text("ago", "temu")}$next"
+        return "${label(rating)}, ${ago(sinceReview)}$next"
     }
 
     fun label(type: CardType) = when (type) {
@@ -334,6 +343,135 @@ class Strings(private val language: Language) {
     fun choice(number: Int) = text("Choice $number", "Odpowiedź $number")
     fun choiceIsCorrect(number: Int) = text("Choice $number is correct", "Odpowiedź $number jest poprawna")
 
+    // Lessons
+    val lessons = text("Lessons", "Lekcje")
+    val newLesson = text("New lesson", "Nowa lekcja")
+    val lessonFromDocument = text("Create from a document", "Utwórz z dokumentu")
+    val noLessons = text("No lessons here yet.", "Nie ma tu jeszcze lekcji.")
+    val deleteLessonConsequence = text(
+        "The lesson and its questions are not shown any more. Your past answers still count.",
+        "Lekcja i jej pytania nie będą już pokazywane. Dotychczasowe odpowiedzi nadal się liczą.",
+    )
+    val notFinished = text("Not finished yet", "Jeszcze nieukończona")
+    val markFinished = text("Mark as finished", "Oznacz jako ukończoną")
+    val practise = text("Practise", "Ćwicz")
+    val aboutWhichPart = text("About", "O czym")
+    val lessonDraftHint = text(
+        "The model writes a text and questions. You can change everything before you save the lesson.",
+        "Model napisze tekst i pytania. Przed zapisaniem lekcji możesz wszystko zmienić.",
+    )
+    val writingText = text("Writing the text…", "Pisanie tekstu…")
+    val writingQuestions = text("Writing the questions…", "Pisanie pytań…")
+    fun finishedAgo(duration: Duration) = text("Finished ", "Ukończona ") + ago(duration)
+    fun questionCount(count: Long) =
+        "$count " + text(plural(count, "question", "questions"), polishPlural(count, "pytanie", "pytania", "pytań"))
+    fun source(source: LessonSource) = text("Source: ", "Źródło: ") + source.documentTitle +
+        pages(source.firstPage, source.lastPage)?.let { ", $it" }.orEmpty()
+
+    /** Names a section by its pages, or by its number when the document has none. */
+    fun section(number: Int, total: Int, firstPage: Long?, lastPage: Long?) =
+        pages(firstPage, lastPage)?.replaceFirstChar { it.uppercase() } ?: text("Part $number of $total", "Część $number z $total")
+
+    private fun pages(first: Long?, last: Long?): String? = when {
+        first == null -> null
+        last == null || last == first -> text("page $first", "strona $first")
+        else -> text("pages $first–$last", "strony $first–$last")
+    }
+
+    val lessonText = text("Lesson text", "Tekst lekcji")
+    val addQuestion = text("Add question", "Dodaj pytanie")
+    val removeQuestion = text("Remove", "Usuń")
+    val whatItTests = text("What it tests", "Co sprawdza")
+    val discardLesson = text("Throw away your changes to this lesson?", "Odrzucić zmiany w tej lekcji?")
+    fun questionNumber(number: Int) = text("Question $number", "Pytanie $number")
+    fun label(type: QuestionType) = when (type) {
+        QuestionType.CHOICE -> text("Multiple choice", "Wybór odpowiedzi")
+        QuestionType.OPEN -> text("Open question", "Pytanie otwarte")
+    }
+
+    fun label(skill: Skill) = when (skill) {
+        Skill.MEMORIZATION -> text("Memorization", "Zapamiętywanie")
+        Skill.UNDERSTANDING -> text("Understanding", "Rozumienie")
+        Skill.APPLICATION -> text("Practical application", "Zastosowanie w praktyce")
+    }
+
+    val lessonPractice = text("Practice", "Ćwiczenie")
+    val check = text("Check", "Sprawdź")
+    val next = text("Next", "Dalej")
+    val severalCorrect = text("More than one choice is correct.", "Więcej niż jedna odpowiedź jest poprawna.")
+    val judgeYourAnswer = text("Compare your answer with this one. It was:", "Porównaj swoją odpowiedź z tą. Była:")
+    val lessonFinished = text("Lesson finished", "Lekcja ukończona")
+    val backToLesson = text("Back to the lesson", "Wróć do lekcji")
+    val practiseAgain = text("Practise again", "Ćwicz ponownie")
+    fun questionOf(number: Int, total: Int) = text("Question $number of $total", "Pytanie $number z $total")
+    fun points(points: Double, total: Int) = text("${upToOneDecimal(points)} of $total points", "${upToOneDecimal(points)} z $total pkt")
+    fun label(result: AnswerResult) = when (result) {
+        AnswerResult.RIGHT -> text("Right", "Dobra")
+        AnswerResult.PARTLY -> text("Partly", "Częściowo dobra")
+        AnswerResult.WRONG -> text("Wrong", "Zła")
+    }
+
+    // Exams
+    val exams = text("Exams", "Egzaminy")
+    val examHint = text(
+        "An exam takes questions from your lessons, from easy to hard. You see the right answers at the end.",
+        "Egzamin składa się z pytań z Twoich lekcji, od łatwych do trudnych. Poprawne odpowiedzi zobaczysz na końcu.",
+    )
+    val noQuestions = text(
+        "There are no questions here yet. Add some to your lessons first.",
+        "Nie ma tu jeszcze pytań. Najpierw dodaj je do lekcji.",
+    )
+    val startExam = text("Start exam", "Rozpocznij egzamin")
+    val earlierExams = text("Earlier exams", "Wcześniejsze egzaminy")
+    val handIn = text("Hand in", "Oddaj")
+    val abandonExam = text("Give up", "Przerwij")
+    val abandonQuestion = text("Discard this exam? Your answers are not saved.", "Odrzucić ten egzamin? Odpowiedzi nie zostaną zapisane.")
+    val judgeOpenAnswers = text("Judge your open answers to see the result.", "Oceń swoje otwarte odpowiedzi, aby zobaczyć wynik.")
+    val saveResult = text("Save result", "Zapisz wynik")
+    fun questionsAvailable(count: Int) = text("Questions to draw from: $count", "Pytania do losowania: $count")
+
+    // Progress
+    val progress = text("Progress", "Postępy")
+    val points = text("Points (XP)", "Punkty (XP)")
+    val activeDays = text("Active days", "Aktywne dni")
+    val timeSpent = text("Time spent answering", "Czas odpowiadania")
+    val reviewsDone = text("Card reviews", "Powtórki fiszek")
+    val questionsAnswered = text("Questions answered", "Odpowiedzi na pytania")
+    val cardsRemembered = text("Cards remembered", "Zapamiętane fiszki")
+    val answersRight = text("Accuracy of answers", "Poprawność odpowiedzi")
+    val last30Days = text(
+        "Active days, remembered cards and accuracy cover the last 30 days. " +
+            "Cards count when at least a day has passed since their last review.",
+        "Aktywne dni, zapamiętane fiszki i poprawność odpowiedzi dotyczą ostatnich 30 dni. " +
+            "Fiszki liczą się, gdy od poprzedniej powtórki minął co najmniej dzień.",
+    )
+    val noWeakAreas = text(
+        "None found so far. An area is judged after at least 3 answers.",
+        "Na razie żadnych. Obszar jest oceniany po co najmniej 3 odpowiedziach.",
+    )
+    val byTopic = text("By topic", "Według tematów")
+    val estimateHint = text(
+        "This is an estimate from your answers, not a measurement of what you know.",
+        "To szacunek na podstawie Twoich odpowiedzi, a nie pomiar wiedzy.",
+    )
+    val achievements = text("Achievements", "Osiągnięcia")
+    val notYet = text("Not yet", "Jeszcze nie")
+    fun progressFailed(cause: Throwable) =
+        text("Your progress could not be loaded: ", "Nie udało się wczytać postępów: ") + describe(cause)
+    fun topicName(topic: TopicName?) = topic?.let { "${it.subject} / ${it.name}" } ?: unfiled
+    fun skillPoints(skill: Skill, share: Share) = "${label(skill)}: ${points(share.points, share.total)}"
+    fun percent(share: Share?) = share?.let { "${(it.fraction * 100).roundToInt()}%" } ?: "–"
+    fun timeSpent(time: Duration) = if (time < 1.hours) "${time.inWholeMinutes} min" else "${time.inWholeHours} h ${time.inWholeMinutes % 60} min"
+    fun label(achievement: Achievement) = when (achievement) {
+        Achievement.FIRST_REVIEW -> text("First card reviewed", "Pierwsza powtórzona fiszka")
+        Achievement.FIRST_LESSON -> text("First lesson finished", "Pierwsza ukończona lekcja")
+        Achievement.FIRST_EXAM -> text("First exam taken", "Pierwszy egzamin")
+        Achievement.SEVEN_DAYS -> text("7 days in a row", "7 dni z rzędu")
+        Achievement.THIRTY_DAYS -> text("30 days in a row", "30 dni z rzędu")
+        Achievement.HUNDRED_REVIEWS -> text("100 card reviews", "100 powtórek fiszek")
+        Achievement.THOUSAND_REVIEWS -> text("1000 card reviews", "1000 powtórek fiszek")
+    }
+
     // Windows of the operating system
     val closeAnyway = text("Close anyway", "Zamknij mimo to")
     fun closeUnsaved(cause: Throwable?) = text(
@@ -346,6 +484,7 @@ class Strings(private val language: Language) {
 
     /** Errors that NEXUS did not expect keep the technical message, which is usually English. */
     fun describe(failure: Throwable): String = when (failure) {
+        is QuestionProblemException -> "${questionNumber(failure.number)}: " + describe(failure.problem, failure.detail)
         is ProblemException -> describe(failure.problem, failure.detail)
         is NoSuchElementException -> text("This item no longer exists.", "Ten element już nie istnieje.")
         else -> failure.message ?: failure.toString()
@@ -353,6 +492,7 @@ class Strings(private val language: Language) {
 
     private fun describe(problem: Problem, detail: String): String = when (problem) {
         Problem.NAME_MISSING -> text("The name must not be empty.", "Nazwa nie może być pusta.")
+        Problem.TITLE_MISSING -> text("Write a title.", "Wpisz tytuł.")
         Problem.TAG_NAME_TAKEN -> text("A tag named “$detail” already exists.", "Tag „$detail” już istnieje.")
         Problem.QUESTION_MISSING -> text("Write the question.", "Wpisz pytanie.")
         Problem.ANSWER_MISSING -> text("Write the answer.", "Wpisz odpowiedź.")
@@ -429,6 +569,8 @@ class Strings(private val language: Language) {
         val tenths = (value * 10).roundToLong()
         return "${tenths / 10}${text(".", ",")}${tenths % 10}"
     }
+
+    private fun upToOneDecimal(value: Double): String = oneDecimal(value).removeSuffix(text(".0", ",0"))
 
     private fun text(english: String, polish: String): String = when (language) {
         Language.English -> english
