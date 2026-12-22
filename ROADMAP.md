@@ -35,7 +35,8 @@
 - [x] FSRS scheduling, and setting a due date by hand
 - [x] Review screen and history
 - [x] Daily progress, streak and upcoming reviews on the Dashboard
-- [ ] Create a card from a part of a document, with a link to its source (the database is ready for it)
+- [x] Cards made from a document show their source (Phase 5)
+- [ ] Create a card by hand from a part of a document
 - [ ] Limit of new cards per day, and FSRS parameters fitted to your own reviews
 - [ ] Images on Android (Phase 7)
 
@@ -45,9 +46,14 @@
 
 ## Phase 5: Local AI
 
-- [ ] Ollama connection and model settings
-- [ ] Document analysis and RAG
-- [ ] Flashcard and quiz generation, editable before saving
+- [x] Connection to LM Studio or Ollama, with a choice of models
+- [x] Questions answered from documents (RAG), with references that can be opened
+- [x] Explanations without documents
+- [x] Document summaries with key concepts, saved as notes
+- [x] Flashcard and quiz question generation, editable before saving
+- [ ] Generation with a real model in Ollama (only the connection and the errors were tested; the features were tested with LM Studio)
+- [ ] AI over notes
+- [ ] AI on Android
 
 ## Phase 6: Interactive learning
 

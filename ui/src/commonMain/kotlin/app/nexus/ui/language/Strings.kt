@@ -6,6 +6,7 @@ import app.nexus.core.ProblemException
 import app.nexus.core.documents.ImportResult
 import app.nexus.core.flashcards.CardType
 import app.nexus.core.flashcards.Rating
+import app.nexus.ui.assistant.Creation
 import app.nexus.ui.navigation.Destination
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -57,8 +58,8 @@ class Strings(private val language: Language) {
         Destination.Documents -> text("Your imported files.", "Twoje zaimportowane pliki.")
         Destination.Review -> text("Flashcards scheduled with FSRS.", "Fiszki planowane przez FSRS.")
         Destination.Assistant -> text(
-            "Summaries, flashcards and quizzes from your local Ollama models.",
-            "Streszczenia, fiszki i quizy z Twoich lokalnych modeli Ollama.",
+            "Answers, summaries and flashcards from a model on your computer.",
+            "Odpowiedzi, streszczenia i fiszki z modelu na Twoim komputerze.",
         )
         Destination.Learn -> text("Interactive lessons, exercises and exams.", "Interaktywne lekcje, ćwiczenia i egzaminy.")
     }
@@ -195,6 +196,80 @@ class Strings(private val language: Language) {
         Rating.EASY -> text("Easy", "Łatwe")
     }
 
+    // Assistant
+    val ask = text("Ask", "Zapytaj")
+    val create = text("Create", "Utwórz")
+    val settings = text("Settings", "Ustawienia")
+    val stop = text("Stop", "Zatrzymaj")
+    val modelWorking = text("The model is working…", "Model pracuje…")
+    val assistantOnlyOnWindows = text(
+        "The assistant is only available in the Windows app for now.",
+        "Na razie asystent działa tylko w aplikacji na Windows.",
+    )
+    val askHint = text(
+        "Ask about your documents. The answer shows which pages it comes from.",
+        "Zapytaj o swoje dokumenty. Odpowiedź pokaże, z których stron pochodzi.",
+    )
+    val yourQuestion = text("Your question", "Twoje pytanie")
+    val useMyDocuments = text("Answer from my documents", "Odpowiadaj na podstawie moich dokumentów")
+    val newConversation = text("New conversation", "Nowa rozmowa")
+    val aiCanBeWrong = text(
+        "AI can be wrong. Check important facts in the source.",
+        "AI może się mylić. Ważne fakty sprawdź w źródle.",
+    )
+    val noSource = text("No source in your documents.", "Brak źródła w Twoich dokumentach.")
+    fun preparingDocuments(done: Int, total: Int) = text(
+        "Preparing documents for search: $done of $total parts",
+        "Przygotowywanie dokumentów do wyszukiwania: $done z $total części",
+    )
+    fun sourceName(title: String, page: Long?) = if (page == null) title else titleWithPage(title, page)
+    fun source(title: String, page: Long?) = text("Source: ", "Źródło: ") + sourceName(title, page)
+
+    val importFirst = text("Import a document first, under Documents.", "Najpierw zaimportuj dokument w sekcji Dokumenty.")
+    val fromDocument = text("From the document", "Z dokumentu")
+    val chooseADocument = text("Choose a document", "Wybierz dokument")
+    val howMany = text("How many", "Ile")
+    val summary = text("Summary", "Streszczenie")
+    val keyConcepts = text("Key concepts:", "Najważniejsze pojęcia:")
+    val checkBeforeSaving = text(
+        "Check and correct this before you save it. AI can be wrong.",
+        "Sprawdź i popraw przed zapisaniem. AI może się mylić.",
+    )
+    val saveAsNote = text("Save as a note", "Zapisz jako notatkę")
+    val keepCard = text("Keep this card", "Zachowaj tę fiszkę")
+    val discard = text("Discard", "Odrzuć")
+    val saved = text("Saved.", "Zapisano.")
+    fun readingPart(number: Int, total: Int) = text("Working on part $number of $total", "Praca nad częścią $number z $total")
+    fun saveCards(count: Int) = text("Save cards: $count", "Zapisz fiszki: $count")
+    fun label(creation: Creation) = when (creation) {
+        Creation.SUMMARY -> summary
+        Creation.FLASHCARDS -> flashcards
+        Creation.QUIZ -> text("Quiz questions", "Pytania quizowe")
+    }
+
+    val aiSettingsHint = text(
+        "NEXUS uses models that run in LM Studio or Ollama. Start the server of that program and connect. " +
+            "LM Studio shows its address in the Developer section.",
+        "NEXUS korzysta z modeli działających w LM Studio lub Ollama. Uruchom serwer tego programu i połącz się. " +
+            "LM Studio pokazuje adres w sekcji Developer.",
+    )
+    val address = text("Address", "Adres")
+    val connect = text("Connect", "Połącz")
+    val connected = text("Connected.", "Połączono.")
+    val noModels = text("Connected, but no model is installed there.", "Połączono, ale nie ma tam żadnego modelu.")
+    val leavesThisComputer = text(
+        "This address is not on this computer. Your questions and texts from your documents will be sent there.",
+        "Ten adres nie jest na tym komputerze. Będą tam wysyłane Twoje pytania i teksty z dokumentów.",
+    )
+    val writingModel = text("Model that writes", "Model, który pisze")
+    val searchModel = text("Model that searches documents by meaning", "Model, który przeszukuje dokumenty według znaczenia")
+    val searchByWordOnly = text("None, search by word", "Brak, szukaj według słów")
+    val searchModelHint = text(
+        "This must be an embedding model. Its name usually contains “embed”.",
+        "To musi być model osadzeń (embedding). Jego nazwa zwykle zawiera „embed”.",
+    )
+    val chooseAModel = text("Choose a model", "Wybierz model")
+
     // Cards
     val cards = text("Cards", "Fiszki")
     val allTopics = text("All topics", "Wszystkie tematy")
@@ -309,6 +384,32 @@ class Strings(private val language: Language) {
             "The database was made by a newer version of NEXUS. Update the app.",
             "Bazę danych utworzyła nowsza wersja NEXUS. Zaktualizuj aplikację.",
         )
+        Problem.DOCUMENT_WITHOUT_TEXT ->
+            text("This document has no text to work with.", "Ten dokument nie ma tekstu, z którym można pracować.")
+        Problem.AI_ADDRESS_INVALID -> text(
+            "This is not a valid address. It should look like http://localhost:1234.",
+            "To nie jest poprawny adres. Powinien wyglądać tak: http://localhost:1234.",
+        )
+        Problem.AI_NOT_RUNNING -> text(
+            "The AI program does not answer. Check that its server is running and that the address in the settings is right.",
+            "Program AI nie odpowiada. Sprawdź, czy jego serwer działa i czy adres w ustawieniach jest poprawny.",
+        )
+        Problem.AI_MODEL_NOT_CHOSEN ->
+            text("Choose a model in the assistant's settings first.", "Najpierw wybierz model w ustawieniach asystenta.")
+        Problem.AI_MODEL_MISSING -> text(
+            "The model “$detail” is not available. Install or load it, or choose another one in the settings.",
+            "Model „$detail” jest niedostępny. Zainstaluj go lub załaduj albo wybierz inny w ustawieniach.",
+        )
+        Problem.AI_ANSWER_UNUSABLE -> text(
+            "The model gave an answer that NEXUS cannot use. Try again or choose another model.",
+            "Model dał odpowiedź, której NEXUS nie może użyć. Spróbuj ponownie albo wybierz inny model.",
+        )
+        Problem.AI_TIMEOUT -> text("The model took too long to answer.", "Model zbyt długo nie odpowiadał.")
+        Problem.AI_OUT_OF_MEMORY -> text(
+            "There is not enough memory for this model. Close other programs or choose a smaller model.",
+            "Za mało pamięci dla tego modelu. Zamknij inne programy albo wybierz mniejszy model.",
+        )
+        Problem.AI_FAILED -> text("The AI program reported an error: $detail", "Program AI zgłosił błąd: $detail")
     }
 
     fun duration(duration: Duration): String {

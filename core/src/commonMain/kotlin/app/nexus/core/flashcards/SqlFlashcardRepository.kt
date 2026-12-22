@@ -46,7 +46,12 @@ internal class SqlFlashcardRepository(
         queries.liveCard(id).executeAsOneOrNull()?.let(::toCard)
     }
 
-    override suspend fun create(content: CardContent, topicId: String?, alsoReversed: Boolean): String {
+    override suspend fun create(
+        content: CardContent,
+        topicId: String?,
+        alsoReversed: Boolean,
+        sourcePartId: String?,
+    ): String {
         requireValid(content)
         require(!alsoReversed || content.type == CardType.BASIC) { "Only basic cards can be reversed." }
         return withContext(ioDispatcher) {
@@ -54,8 +59,10 @@ internal class SqlFlashcardRepository(
             removingOnFailure(storedImage) {
                 database.transactionWithResult {
                     val now = clock.now().toEpochMilliseconds()
-                    if (alsoReversed) insert(content.copy(front = content.back, back = content.front), topicId, null, now)
-                    insert(content, topicId, storedImage, now)
+                    if (alsoReversed) {
+                        insert(content.copy(front = content.back, back = content.front), topicId, null, sourcePartId, now)
+                    }
+                    insert(content, topicId, storedImage, sourcePartId, now)
                 }
             }
         }
@@ -155,9 +162,15 @@ internal class SqlFlashcardRepository(
         }
     }
 
-    private fun insert(content: CardContent, topicId: String?, storedImage: String?, now: Long): String {
+    private fun insert(
+        content: CardContent,
+        topicId: String?,
+        storedImage: String?,
+        sourcePartId: String?,
+        now: Long,
+    ): String {
         val id = newId()
-        queries.insertCard(id, topicId, content.type.name, content.front, content.back, storedImage, now)
+        queries.insertCard(id, topicId, content.type.name, content.front, content.back, storedImage, sourcePartId, now)
         insertChoices(id, content.choices, now)
         return id
     }
@@ -187,6 +200,8 @@ internal class SqlFlashcardRepository(
         memory = memoryOf(row),
         dueAt = dueAt(row.id, row.due_at),
         isSuspended = row.is_suspended != 0L,
+        source = row.source_chunk_id?.let { queries.cardSource(it).executeAsOneOrNull() }
+            ?.let { CardSource(it.title, it.page_number) },
     )
 
     private fun memoryOf(row: FlashcardRow) = CardMemory(

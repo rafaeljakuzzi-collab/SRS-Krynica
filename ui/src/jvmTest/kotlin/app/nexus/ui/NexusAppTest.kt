@@ -125,6 +125,15 @@ class NexusAppTest {
         sidebarItem("Pulpit").assertIsSelected()
     }
 
+    @Test
+    fun `says where the assistant works when it is not available`() = runComposeUiTest {
+        showApp(wide)
+
+        sidebarItem("AI assistant").performClick()
+
+        onNodeWithText("The assistant is only available in the Windows app for now.").assertIsDisplayed()
+    }
+
     private fun ComposeUiTest.awaitReviewSection() = waitUntil(timeoutMillis = 5_000) {
         onAllNodesWithText("No cards to study yet.").fetchSemanticsNodes().size == 1
     }
@@ -144,7 +153,7 @@ class NexusAppTest {
             val study = remember { StudyStore(temporary.core.flashcards, scope) }
             val cards = remember { CardsStore(temporary.core.flashcards, temporary.core.knowledge, scope) }
             Box(Modifier.requiredSize(size)) {
-                NexusApp(language, repository, store, documents, study, cards, files = null)
+                NexusApp(language, repository, store, documents, study, cards, assistant = null, files = null)
             }
         }
         // The interface appears once the stored language is loaded.

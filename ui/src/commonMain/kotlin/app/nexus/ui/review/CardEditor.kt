@@ -114,7 +114,7 @@ private fun CardDraft.withType(newType: CardType): CardDraft = when {
 }
 
 @Composable
-private fun TextArea(label: String, value: String, onChange: (String) -> Unit) {
+internal fun TextArea(label: String, value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -152,7 +152,7 @@ private fun TrueOrFalse(answer: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun ChoiceFields(choices: List<Choice>, onChange: (List<Choice>) -> Unit) {
+internal fun ChoiceFields(choices: List<Choice>, onChange: (List<Choice>) -> Unit) {
     val strings = LocalStrings.current
     fun replace(position: Int, choice: Choice) = onChange(choices.mapIndexed { i, old -> if (i == position) choice else old })
     Muted(strings.tickCorrect)

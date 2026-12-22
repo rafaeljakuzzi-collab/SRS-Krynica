@@ -11,6 +11,7 @@ import androidx.compose.ui.window.rememberWindowState
 import app.nexus.core.openNexusCore
 import app.nexus.ui.NexusApp
 import app.nexus.ui.PlatformFiles
+import app.nexus.ui.assistant.AssistantStore
 import app.nexus.ui.documents.DocumentsStore
 import app.nexus.ui.knowledge.KnowledgeStore
 import app.nexus.ui.language.LanguageStore
@@ -59,6 +60,7 @@ fun main() {
         val documents = DocumentsStore(core.documents, core.knowledge, scope)
         val study = StudyStore(core.flashcards, scope)
         val cards = CardsStore(core.flashcards, core.knowledge, scope)
+        val assistant = core.ai?.let { AssistantStore(it, core.documents, core.knowledge, core.flashcards, scope) }
         application(exitProcessOnExit = false) {
             Window(
                 onCloseRequest = {
@@ -78,7 +80,7 @@ fun main() {
                         loadImage = ::loadImage,
                     )
                 }
-                NexusApp(language, core.dashboard, knowledge, documents, study, cards, files)
+                NexusApp(language, core.dashboard, knowledge, documents, study, cards, assistant, files)
             }
         }
         scope.cancel()

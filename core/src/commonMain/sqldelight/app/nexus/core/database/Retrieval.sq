@@ -1,0 +1,40 @@
+chunksWithoutEmbedding:
+SELECT document_chunk.id, document_chunk.content
+FROM document_chunk
+JOIN document ON document.id = document_chunk.document_id
+WHERE document.deleted_at IS NULL AND NOT EXISTS (
+    SELECT 1 FROM document_chunk_embedding
+    WHERE document_chunk_embedding.chunk_id = document_chunk.id AND document_chunk_embedding.model = :model
+)
+ORDER BY document_chunk.document_id, document_chunk.position;
+
+insertEmbedding:
+INSERT OR REPLACE INTO document_chunk_embedding(chunk_id, model, vector, created_at)
+VALUES (:chunkId, :model, :vector, :now);
+
+deleteEmbeddingsOfDocument:
+DELETE FROM document_chunk_embedding
+WHERE chunk_id IN (SELECT id FROM document_chunk WHERE document_id = :documentId);
+
+embeddings:
+SELECT document_chunk_embedding.chunk_id, document_chunk_embedding.vector
+FROM document_chunk_embedding
+JOIN document_chunk ON document_chunk.id = document_chunk_embedding.chunk_id
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_chunk_embedding.model = :model AND document.deleted_at IS NULL;
+
+chunksWithAnyWord:
+SELECT document_chunk.id, document_chunk.content
+FROM document_search
+JOIN document_chunk ON document_chunk.id = document_search.chunk_id
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_search MATCH :query AND document.deleted_at IS NULL
+LIMIT :limit;
+
+passages:
+SELECT
+    document_chunk.id, document_chunk.document_id, document.title, document_chunk.position,
+    document_chunk.page_number, document_chunk.content
+FROM document_chunk
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_chunk.id IN :ids;

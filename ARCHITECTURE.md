@@ -8,7 +8,7 @@ androidApp ──┘
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines, the FSRS library, PDFBox (Windows only) |
+| `core` | Business logic, database schema, queries and migrations. Has no UI code. | SQLDelight, coroutines, kotlinx.serialization (JSON), the FSRS library, PDFBox (Windows only) |
 | `ui` | Theme, sidebar and screens, shared by both platforms. | `core`, Compose Multiplatform |
 | `desktopApp` | Windows entry point: chooses the data folder, opens the database, shows the window. | `ui` |
 | `androidApp` | Android entry point: opens the database, shows the activity. | `ui` |
@@ -50,6 +50,26 @@ The text is stored in parts of at most 2,000 characters, and a part never spans 
 
 In `ui`, `StudyStore` holds the state of the Study tab and `CardsStore` that of the Cards tab. `StudyStore` hides the answer before it saves a rating, so that pressing a key twice cannot rate a card twice.
 
+## AI
+
+```
+AssistantStore ──> services ──> AiManager ──> AiProvider ──> LM Studio or Ollama
+```
+
+`NexusCore.ai` holds the AI services. It is null on Android, and nothing else in the app depends on it.
+
+- `AiProvider` is a program that runs models. `OpenAiProvider` speaks the HTTP interface that both LM Studio and Ollama offer. It turns their errors into `Problem`s.
+- `AiManager` knows the chosen address and models, and sends every request there. No model name is in the code. It asks once more when an answer is not the JSON that was requested.
+- `AssistantService` answers questions, from documents or in general.
+- `RetrievalService` finds the parts of documents for a question. It combines the search by meaning of `EmbeddingService` with a search by word.
+- `DocumentAnalysisService` summarizes a document. A long one is read in batches, and then the summaries are summarized.
+- `CardGenerationService` writes flashcards and quiz questions, and leaves out those that are not valid.
+- `Evidence` compares statements with the texts they should come from. References in answers and the sources of cards depend on it, not on the model alone.
+
+`HttpTransport` is the part that differs between platforms. Only Windows has an implementation, `JvmHttpTransport`. Cancelling a request closes the connection, which stops the model.
+
+`AssistantStore` in `ui` holds the state of the screen. The model does one thing at a time. Generated notes and cards stay in this store until the user saves them.
+
 ## Languages
 
 `Strings` in `ui` holds every text of the interface, with English and Polish side by side. Screens read it from `LocalStrings`, so a new language shows at once. `LanguageStore` holds the chosen language and keeps it through `SettingsRepository`.
@@ -62,7 +82,6 @@ In `ui`, `StudyStore` holds the state of the Study tab and `CardsStore` that of 
 
 ## Planned
 
-These parts of the brief are not built yet:
+This part of the brief is not built yet:
 
-- **AI:** an AI provider interface with an Ollama implementation, reached over a configurable HTTP address. The app must stay usable without it.
 - **Sync:** exchange of records and events between devices. The database file itself is never synchronized. `sync_event` and the version columns exist, but nothing writes to `sync_event` yet.

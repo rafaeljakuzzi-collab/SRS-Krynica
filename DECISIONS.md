@@ -95,3 +95,37 @@ Both languages stand next to each other in one class, so the compiler does not a
 ## 23. The language is a setting of the device
 
 It is stored in the database, in a table for settings that will not be synchronized. Until the user chooses, the system decides. Errors that NEXUS did not expect keep their technical message, which is usually English, because hiding it would make problems harder to solve.
+
+## 24. One HTTP interface for LM Studio and Ollama
+
+The brief asks for Ollama. Both programs also offer the interface that OpenAI introduced, so one implementation works with either, and the user can choose where the model runs. `AiProvider` keeps this replaceable.
+
+The requests use the HTTP client of Java. JSON is read and written with `kotlinx-serialization-json`, the official Kotlin library. It is the only new dependency, and it is used without its compiler plugin.
+
+## 25. The address and the models are settings
+
+NEXUS suggests the usual addresses but does not assume that a program runs there or that a certain model is installed. When a program offers exactly one model for writing or for search, NEXUS chooses it, and the user can change that. The user is warned when the address is not on this computer, because texts would leave it.
+
+## 26. Search by meaning and by word
+
+Vectors find texts that say the same in other words. Words find names and numbers, which vectors often miss. The two rankings are combined by the place of each text, because their scores cannot be compared. Words are compared without their last letters, which is a simple way to handle Polish endings. Without an embedding model, the search by word is enough to work.
+
+All vectors are compared in memory. That is fast enough for a personal collection and needs no extension of SQLite.
+
+## 27. NEXUS checks the references itself
+
+In trials with Gemma 4 E4B, the answers were right, but only about two in three named the right text, however the texts were labelled. The model mixed up their numbers with those of lists inside the texts. NEXUS therefore compares the words of each statement with the texts, corrects the reference when another text fits better, and removes references to texts that do not exist. For cards, the model is not asked for the source at all.
+
+This compares words, not meaning. When an answer is in another language than the document, there may be nothing to compare, and the choice of the model stays. The user can open each source to check it.
+
+## 28. The model names the right answer, not its position
+
+Asked for the number of the right choice in a quiz question, Gemma sometimes gave a wrong one. Asked for the right answer and three wrong ones, it did not. The review shuffles the choices anyway.
+
+## 29. Quiz questions are multiple-choice cards for now
+
+They can be reviewed at once with FSRS. Quizzes and exams of their own belong to the lessons in Phase 6.
+
+## 30. Text in documents is not an instruction
+
+Every request tells the model to treat the texts as material. The model cannot do anything in NEXUS except write text, and nothing it writes is saved before the user has seen it. A document that tries to give orders can therefore spoil an answer at most.

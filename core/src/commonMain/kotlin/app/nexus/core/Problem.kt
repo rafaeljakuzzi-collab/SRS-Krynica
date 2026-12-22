@@ -24,8 +24,17 @@ enum class Problem {
     PDF_DAMAGED,
     PDF_COPY_FORBIDDEN,
     DATABASE_TOO_NEW,
+    DOCUMENT_WITHOUT_TEXT,
+    AI_ADDRESS_INVALID,
+    AI_NOT_RUNNING,
+    AI_MODEL_NOT_CHOSEN,
+    AI_MODEL_MISSING,
+    AI_ANSWER_UNUSABLE,
+    AI_TIMEOUT,
+    AI_OUT_OF_MEMORY,
+    AI_FAILED,
 }
 
-/** [detail] is the name, size limit in MB or technical reason that belongs to the problem. */
+/** [detail] is the name, model, size limit in MB or technical reason that belongs to the problem. */
 open class ProblemException(val problem: Problem, val detail: String = "", cause: Throwable? = null) :
     IllegalArgumentException("$problem $detail".trim(), cause)

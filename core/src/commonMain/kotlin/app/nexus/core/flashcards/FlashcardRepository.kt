@@ -13,6 +13,9 @@ data class FlashcardSummary(
     val dueAt: Instant,
 )
 
+/** The place in a document that a card was made from. */
+data class CardSource(val documentTitle: String, val pageNumber: Long?)
+
 data class Flashcard(
     val id: String,
     val topicId: String?,
@@ -20,6 +23,7 @@ data class Flashcard(
     val memory: CardMemory,
     val dueAt: Instant,
     val isSuspended: Boolean,
+    val source: CardSource?,
 )
 
 data class CardReview(val rating: Rating, val reviewedAt: Instant, val duration: Duration?, val dueAfter: Instant?)
@@ -40,9 +44,15 @@ interface FlashcardRepository {
 
     /**
      * Returns the id of the new card. [alsoReversed] adds a second, independent card that asks for the front.
+     * [sourcePartId] is the part of a document that the card was made from.
      * Throws [ProblemException] when [content] has a problem.
      */
-    suspend fun create(content: CardContent, topicId: String?, alsoReversed: Boolean = false): String
+    suspend fun create(
+        content: CardContent,
+        topicId: String?,
+        alsoReversed: Boolean = false,
+        sourcePartId: String? = null,
+    ): String
 
     /** Keeps the learning progress. */
     suspend fun update(id: String, content: CardContent)

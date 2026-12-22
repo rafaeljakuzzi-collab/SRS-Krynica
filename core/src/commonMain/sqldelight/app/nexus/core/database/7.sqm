@@ -1,0 +1,9 @@
+-- Vectors for finding parts of documents by meaning. They are calculated from the text, so they are not synchronized.
+
+CREATE TABLE document_chunk_embedding (
+    chunk_id TEXT NOT NULL REFERENCES document_chunk(id),
+    model TEXT NOT NULL,
+    vector BLOB NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (chunk_id, model)
+);

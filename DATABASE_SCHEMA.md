@@ -10,8 +10,9 @@ The schema is defined only by the migrations in `core/src/commonMain/sqldelight/
 | `4.sqm` | 4 to 5 | Full-text search in documents |
 | `5.sqm` | 5 to 6 | Flashcard scheduling state, topics, images and answer choices |
 | `6.sqm` | 6 to 7 | Settings of the device |
+| `7.sqm` | 7 to 8 | Vectors for searching documents by meaning |
 
-The current version is 7. Version 1 is an empty database.
+The current version is 8. Version 1 is an empty database.
 
 ## Conventions
 
@@ -21,7 +22,7 @@ The current version is 7. Version 1 is an empty database.
 - `deleted_at` marks a row as deleted. The row stays, so that sync can pass the deletion on.
 - Foreign keys are enforced on both platforms.
 
-The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `flashcard`, `flashcard_choice`, `review` and `setting`. The other tables are still empty.
+The app writes to `subject`, `topic`, `note`, `tag`, `note_tag`, `document`, `document_chunk`, `document_chunk_embedding`, `flashcard`, `flashcard_choice`, `review` and `setting`. The other tables are still empty.
 
 When a topic is deleted, `topic_id` of its notes, documents and flashcards is set to null. When concepts and lessons get their screens, deleting a topic must handle them too.
 
@@ -31,10 +32,13 @@ When a topic is deleted, `topic_id` of its notes, documents and flashcards is se
 
 Deleting a document deletes the stored file, but its text stays in the database and is left out of search results.
 
+`document_chunk_embedding` holds one vector for each part and embedding model, as 32-bit floats in little-endian order, scaled to length 1. The vectors are calculated from the text when the assistant first needs them. They can be calculated again at any time, so they are not synchronized, and deleting a document removes them.
+
 ## Flashcards
 
 - `card_type` is `BASIC`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `FILL_IN`, `SHORT_ANSWER` or `IMAGE`. `CardContent` explains what `front` and `back` mean for each.
 - `state`, `step`, `stability`, `difficulty` and `last_reviewed_at` are what FSRS needs to schedule the next review. `state` has no CHECK, because SQLDelight does not accept one in `ALTER TABLE ... ADD COLUMN`.
+- `source_chunk_id` is the part of a document that a generated card comes from. The review shows it below the answer, unless the document was deleted.
 - A new card is due when it is created. `due_at` is never null for a card that the app made.
 - `image_path` is relative to the folder of the database. Deleting a card deletes its image.
 - Editing the choices of a card marks the old rows in `flashcard_choice` as deleted and adds new ones.
@@ -51,6 +55,7 @@ Deleting a document deletes the stored file, but its text stays in the database 
 | `tag` | Label; joined through `note_tag`, `concept_tag`, `document_tag`, `flashcard_tag` | |
 | `document` | Imported file and its metadata | `topic` (optional) |
 | `document_chunk` | Part of a document's text, with its page number when known | `document` |
+| `document_chunk_embedding` | Vector of a part for one embedding model | `document_chunk` |
 | `flashcard` | Card with its FSRS state and due date | `topic`, `concept`, `document_chunk` (all optional) |
 | `flashcard_choice` | One choice of a multiple-choice card | `flashcard` |
 | `review` | One answer to a card | `flashcard`, `learning_session` (optional) |
@@ -68,6 +73,6 @@ Deleting a document deletes the stored file, but its text stays in the database 
 
 ## Changing the schema
 
-1. Add the next numbered file, such as `7.sqm`. Never edit a migration that a real database has already used.
+1. Add the next numbered file, such as `8.sqm`. Never edit a migration that a real database has already used.
 2. Run `.\dev.cmd :core:jvmTest`. The tests upgrade a database from every older version, compare the result with a new database, and check that existing data is still there.
 3. Update this document.

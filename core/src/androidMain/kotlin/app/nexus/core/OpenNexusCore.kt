@@ -27,5 +27,6 @@ fun openNexusCore(context: Context): NexusCore {
         cardImages = null,
         scheduler = FsrsScheduler(),
         dayOf = ::localDay,
+        aiTransport = null,
     )
 }

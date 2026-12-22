@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nexus.core.dashboard.DashboardRepository
+import app.nexus.ui.assistant.AssistantScreen
+import app.nexus.ui.assistant.AssistantStore
 import app.nexus.ui.components.ErrorBanner
 import app.nexus.ui.dashboard.DashboardScreen
 import app.nexus.ui.documents.DocumentsScreen
@@ -41,6 +43,7 @@ import app.nexus.ui.theme.NexusTheme
 
 private val ExpandedSidebarMinWidth = 720.dp
 
+/** [assistant] is null where AI is not available, and [files] where the app cannot pick files. */
 @Composable
 fun NexusApp(
     language: LanguageStore,
@@ -49,6 +52,7 @@ fun NexusApp(
     documents: DocumentsStore,
     study: StudyStore,
     cards: CardsStore,
+    assistant: AssistantStore?,
     files: PlatformFiles?,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Dashboard) }
@@ -78,7 +82,20 @@ fun NexusApp(
                                 Destination.KnowledgeBase -> KnowledgeScreen(knowledge)
                                 Destination.Documents -> DocumentsScreen(documents, files)
                                 Destination.Review -> ReviewScreen(study, cards, files)
-                                else -> ScrollingScreen(destination, expanded) {
+                                Destination.Assistant -> if (assistant == null) {
+                                    ScrollingScreen(destination, expanded) {
+                                        Text(LocalStrings.current.assistantOnlyOnWindows, color = MaterialTheme.colorScheme.onBackground)
+                                    }
+                                } else {
+                                    AssistantScreen(
+                                        store = assistant,
+                                        onOpenSource = {
+                                            documents.open(it.documentId, it.position)
+                                            destination = Destination.Documents
+                                        },
+                                    )
+                                }
+                                Destination.Learn -> ScrollingScreen(destination, expanded) {
                                     destination.plannedPhase?.let { PlannedNotice(it) }
                                 }
                             }

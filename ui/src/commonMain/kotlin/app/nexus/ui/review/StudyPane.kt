@@ -137,7 +137,10 @@ private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long,
                     )
                 }
                 if (typing) AnswerField(store, focus)
-                if (store.revealed) Answer(content, store.typedAnswer)
+                if (store.revealed) {
+                    Answer(content, store.typedAnswer)
+                    studyCard.card.source?.let { Muted(strings.source(it.documentTitle, it.pageNumber)) }
+                }
             }
         }
         if (store.revealed) {

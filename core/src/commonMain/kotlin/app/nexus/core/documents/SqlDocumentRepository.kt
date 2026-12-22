@@ -117,7 +117,10 @@ internal class SqlDocumentRepository(
 
     override suspend fun delete(id: String) = withContext(ioDispatcher) {
         val storagePath = storagePathOf(id)
-        queries.deleteDocument(clock.now().toEpochMilliseconds(), id).requireChanged(id)
+        database.transaction {
+            queries.deleteDocument(clock.now().toEpochMilliseconds(), id).requireChanged(id)
+            database.retrievalQueries.deleteEmbeddingsOfDocument(id)
+        }
         files?.delete(storagePath)
         Unit
     }

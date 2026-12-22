@@ -11,8 +11,14 @@ liveChoices:
 SELECT text, is_correct FROM flashcard_choice WHERE flashcard_id = :cardId AND deleted_at IS NULL ORDER BY position;
 
 insertCard:
-INSERT INTO flashcard(id, topic_id, card_type, front, back, image_path, due_at, created_at, updated_at)
-VALUES (:id, :topicId, :cardType, :front, :back, :imagePath, :now, :now, :now);
+INSERT INTO flashcard(id, topic_id, card_type, front, back, image_path, source_chunk_id, due_at, created_at, updated_at)
+VALUES (:id, :topicId, :cardType, :front, :back, :imagePath, :sourceChunkId, :now, :now, :now);
+
+cardSource:
+SELECT document.title, document_chunk.page_number
+FROM document_chunk
+JOIN document ON document.id = document_chunk.document_id
+WHERE document_chunk.id = :chunkId AND document.deleted_at IS NULL;
 
 updateCard:
 UPDATE flashcard

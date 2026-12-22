@@ -1,6 +1,8 @@
 package app.nexus.core
 
 import app.cash.sqldelight.db.SqlDriver
+import app.nexus.core.ai.AiServices
+import app.nexus.core.ai.HttpTransport
 import app.nexus.core.dashboard.DashboardRepository
 import app.nexus.core.dashboard.SqlDashboardRepository
 import app.nexus.core.database.NexusDatabase
@@ -27,6 +29,7 @@ class NexusCore internal constructor(
     cardImages: CardImages?,
     scheduler: ReviewScheduler,
     dayOf: (Instant) -> Long,
+    aiTransport: HttpTransport?,
 ) : AutoCloseable {
     private val database = NexusDatabase(driver)
 
@@ -36,6 +39,10 @@ class NexusCore internal constructor(
     val flashcards: FlashcardRepository =
         SqlFlashcardRepository(database, ioDispatcher, Clock.System, scheduler, cardImages)
     val settings: SettingsRepository = SqlSettingsRepository(database, ioDispatcher, Clock.System)
+
+    /** Null on devices where AI is not available yet. */
+    val ai: AiServices? =
+        aiTransport?.let { AiServices(database, ioDispatcher, Clock.System, settings, documents, it) }
 
     override fun close() = driver.close()
 }

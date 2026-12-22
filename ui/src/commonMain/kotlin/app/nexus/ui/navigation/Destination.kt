@@ -12,6 +12,6 @@ enum class Destination(
     KnowledgeBase(NexusIcons.Knowledge, null),
     Documents(NexusIcons.Document, null),
     Review(NexusIcons.Review, null),
-    Assistant(NexusIcons.Assistant, 5),
+    Assistant(NexusIcons.Assistant, null),
     Learn(NexusIcons.Learn, 6),
 }

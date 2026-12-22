@@ -56,4 +56,5 @@ Open the project folder. In the Gradle settings, set the Gradle user home to the
 - The Android app has been built but not run.
 - On Android, no backup is made before a migration.
 - The file dialogs, for documents and for card images, were not tested automatically.
+- The automatic tests use a small server that imitates the AI program. The features were also tried with the real Gemma 4 E4B in LM Studio, but not with a model in Ollama.
 - Document import was tested with generated files, not with a large collection of real ones.

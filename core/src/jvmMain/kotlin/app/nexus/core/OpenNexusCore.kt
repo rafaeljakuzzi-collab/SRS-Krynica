@@ -4,6 +4,7 @@ import app.cash.sqldelight.TransacterImpl
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.nexus.core.ai.JvmHttpTransport
 import app.nexus.core.database.NexusDatabase
 import app.nexus.core.documents.JvmDocumentFiles
 import app.nexus.core.flashcards.FsrsScheduler
@@ -36,6 +37,7 @@ fun openNexusCore(file: Path): NexusCore {
         cardImages = JvmCardImages(databaseFile.parent),
         scheduler = FsrsScheduler(),
         dayOf = ::localDay,
+        aiTransport = JvmHttpTransport(),
     )
 }
 

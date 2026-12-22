@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
                 documents = nexus.documents,
                 study = nexus.study,
                 cards = nexus.cards,
+                assistant = null,
                 files = null,
             )
         }

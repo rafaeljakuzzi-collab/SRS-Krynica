@@ -24,6 +24,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.coroutines.core)
+            implementation(libs.serialization.json)
             implementation(libs.sqldelight.runtime)
         }
         jvmTest.dependencies {
