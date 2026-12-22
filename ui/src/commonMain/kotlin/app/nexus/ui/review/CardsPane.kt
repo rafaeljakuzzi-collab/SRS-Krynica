@@ -45,7 +45,7 @@ import kotlin.time.Clock
 private const val MAX_DAYS = 36_500
 
 @Composable
-internal fun CardsPane(store: CardsStore, files: PlatformFiles?) {
+internal fun CardsPane(store: CardsStore, files: PlatformFiles) {
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     var rescheduled by remember { mutableStateOf<FlashcardSummary?>(null) }
     LaunchedEffect(store) { store.refresh() }

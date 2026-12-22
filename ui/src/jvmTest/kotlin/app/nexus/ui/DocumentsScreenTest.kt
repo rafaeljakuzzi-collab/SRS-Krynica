@@ -23,7 +23,6 @@ import app.nexus.ui.theme.NexusTheme
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class DocumentsScreenTest {
@@ -33,9 +32,9 @@ class DocumentsScreenTest {
     private val file = temporary.directory.resolve("rome.md").also { it.writeText("Romulus and Remus") }.toString()
     private val opened = mutableListOf<String>()
     private val files = PlatformFiles(
-        pickDocuments = { listOf(file) },
+        pickDocuments = { _, onPicked -> onPicked(listOf(file)) },
         open = { opened += it },
-        pickImage = { null },
+        pickImage = { _, _ -> },
         loadImage = { error("not used") },
     )
 
@@ -44,7 +43,7 @@ class DocumentsScreenTest {
 
     @Test
     fun `imports a picked file and shows its text`() = runComposeUiTest {
-        show(wide, files)
+        show(wide)
 
         click(hasText("Import files"))
         await(hasText("Imported 1 document.", substring = true))
@@ -57,7 +56,7 @@ class DocumentsScreenTest {
 
     @Test
     fun `finds text inside documents`() = runComposeUiTest {
-        show(narrow, files)
+        show(narrow)
         click(hasText("Import files"))
         await(hasText("rome"))
 
@@ -68,15 +67,7 @@ class DocumentsScreenTest {
         await(hasText("remus") and hasSetTextAction()).assertIsDisplayed()
     }
 
-    @Test
-    fun `says where importing works when it is not available`() = runComposeUiTest {
-        show(wide, files = null)
-
-        await(hasText("Files can only be imported in the Windows app for now.")).assertIsDisplayed()
-        assertEquals(0, onAllNodes(hasText("Import files")).fetchSemanticsNodes().size)
-    }
-
-    private fun ComposeUiTest.show(size: DpSize, files: PlatformFiles?) = setContent {
+    private fun ComposeUiTest.show(size: DpSize) = setContent {
         val scope = rememberCoroutineScope()
         val store = remember { DocumentsStore(temporary.core.documents, temporary.core.knowledge, scope) }
         NexusTheme { Box(Modifier.requiredSize(size)) { DocumentsScreen(store, files) } }

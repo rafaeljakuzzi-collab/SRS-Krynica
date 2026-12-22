@@ -58,7 +58,7 @@ private val RatingKeys = mapOf(
 )
 
 @Composable
-internal fun StudyPane(store: StudyStore, files: PlatformFiles?) {
+internal fun StudyPane(store: StudyStore, files: PlatformFiles) {
     LaunchedEffect(store) { store.refresh() }
     val session = store.session ?: return
     val studyCard = session.card
@@ -103,7 +103,7 @@ private fun NothingToStudy(store: StudyStore, nextDueAt: Instant?) {
 }
 
 @Composable
-private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long, files: PlatformFiles?) {
+private fun CurrentCard(store: StudyStore, studyCard: StudyCard, dueCount: Long, files: PlatformFiles) {
     val strings = LocalStrings.current
     val content = studyCard.card.content
     val typing = content.type == CardType.SHORT_ANSWER && !store.revealed
@@ -162,7 +162,7 @@ private fun StudyStore.handleKey(key: Key): Boolean {
 }
 
 @Composable
-private fun Question(content: CardContent, revealed: Boolean, files: PlatformFiles?) {
+private fun Question(content: CardContent, revealed: Boolean, files: PlatformFiles) {
     val text = when {
         content.type != CardType.FILL_IN -> content.front
         revealed -> content.frontWithFilledGaps()

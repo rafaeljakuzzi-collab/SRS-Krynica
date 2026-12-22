@@ -18,7 +18,7 @@ private const val MAX_IMAGE_BYTES = 20L * 1024 * 1024
 private val ImageExtensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
 
 /** Keeps the images in one folder below [appDirectory]. */
-internal class JvmCardImages(private val appDirectory: Path) : CardImages {
+internal class LocalCardImages(private val appDirectory: Path) : CardImages {
     override fun store(path: String): String {
         val source = Path(path)
         val extension = source.extension.lowercase()

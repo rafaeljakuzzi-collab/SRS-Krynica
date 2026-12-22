@@ -22,17 +22,14 @@ private sealed interface ImageState {
 }
 
 @Composable
-internal fun CardImage(path: String, files: PlatformFiles?) {
+internal fun CardImage(path: String, files: PlatformFiles) {
     val state by produceState<ImageState>(ImageState.Loading, path, files) {
-        value = when (files) {
-            null -> ImageState.Failed
-            else -> try {
-                ImageState.Loaded(files.loadImage(path))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                ImageState.Failed
-            }
+        value = try {
+            ImageState.Loaded(files.loadImage(path))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ImageState.Failed
         }
     }
     when (val current = state) {

@@ -41,6 +41,10 @@ Run these in PowerShell from the project folder. `dev.cmd` is the Gradle wrapper
 | `.\dev.cmd :core:jvmTest` | Runs the database tests |
 | `.\dev.cmd :ui:jvmTest` | Runs the UI tests |
 | `.\dev.cmd :androidApp:assembleDebug` | Builds the APK in `androidApp/build/outputs/apk/debug` |
+| `.\dev.cmd :androidApp:installDebug` | Builds the app and installs it on the connected phone |
+| `.\dev.cmd :androidApp:connectedDeviceTestAndroidTest` | Runs the database and file tests on the connected phone |
+
+The tests on a phone run in an app of their own, "NEXUS test". They delete its data and cannot reach the data of NEXUS.
 
 ## Adding a text
 
@@ -53,8 +57,9 @@ Open the project folder. In the Gradle settings, set the Gradle user home to the
 ## Known limitations
 
 - There is no Windows installer. Building one needs `jpackage`, which the JDK in Android Studio does not include.
-- The Android app has been built but not run.
-- On Android, no backup is made before a migration.
+- The Android app was tested on one phone, a Samsung Galaxy A56 with Android 17. Older versions, where images are decoded and PDF files refused by other code, were not tried.
+- When Android closes NEXUS in the background, an exam, lesson or card that was not saved is lost. Notes are saved as you type.
+- The Android app is a debug build, signed with the key of this computer. An app built elsewhere cannot update it.
 - The file dialogs, for documents and for card images, were not tested automatically.
 - The automatic tests use a small server that imitates the AI program. The features were also tried with the real Gemma 4 E4B in LM Studio, but not with a model in Ollama.
 - An exam that is not saved is lost when the app closes. The answers given in practice are saved one by one.

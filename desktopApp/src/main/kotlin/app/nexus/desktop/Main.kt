@@ -76,9 +76,9 @@ fun main() {
                 window.minimumSize = Dimension(480, 480)
                 val files = remember {
                     PlatformFiles(
-                        pickDocuments = { title -> pickDocuments(window, title) },
+                        pickDocuments = { title, onPicked -> pickDocuments(window, title, onPicked) },
                         open = { Desktop.getDesktop().open(File(it)) },
-                        pickImage = { title -> pickImage(window, title) },
+                        pickImage = { title, onPicked -> pickImage(window, title, onPicked) },
                         loadImage = ::loadImage,
                     )
                 }
@@ -90,20 +90,20 @@ fun main() {
     exitProcess(0)
 }
 
-private fun pickDocuments(window: Frame, title: String): List<String> {
+private fun pickDocuments(window: Frame, title: String, onPicked: (List<String>) -> Unit) {
     val dialog = FileDialog(window, title, FileDialog.LOAD)
     dialog.isMultipleMode = true
     // On Windows, a pattern in the name field works as the file filter.
     dialog.file = "*.pdf;*.docx;*.txt;*.md;*.markdown"
     dialog.isVisible = true
-    return dialog.files.map { it.absolutePath }
+    if (dialog.files.isNotEmpty()) onPicked(dialog.files.map { it.absolutePath })
 }
 
-private fun pickImage(window: Frame, title: String): String? {
+private fun pickImage(window: Frame, title: String, onPicked: (String) -> Unit) {
     val dialog = FileDialog(window, title, FileDialog.LOAD)
     dialog.file = "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp"
     dialog.isVisible = true
-    return dialog.files.firstOrNull()?.absolutePath
+    dialog.files.firstOrNull()?.let { onPicked(it.absolutePath) }
 }
 
 private suspend fun loadImage(path: String): ImageBitmap = withContext(Dispatchers.IO) {

@@ -29,8 +29,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 class NexusCore internal constructor(
     private val driver: SqlDriver,
     ioDispatcher: CoroutineDispatcher,
-    documentFiles: DocumentFiles?,
-    cardImages: CardImages?,
+    documentFiles: DocumentFiles,
+    cardImages: CardImages,
     scheduler: ReviewScheduler,
     dayOf: (Instant) -> Long,
     aiTransport: HttpTransport?,

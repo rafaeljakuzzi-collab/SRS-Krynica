@@ -24,6 +24,8 @@ enum class Problem {
     PDF_PASSWORD,
     PDF_DAMAGED,
     PDF_COPY_FORBIDDEN,
+    PDF_NOT_ON_THIS_ANDROID,
+    NO_APP_FOR_FILE,
     DATABASE_TOO_NEW,
     DOCUMENT_WITHOUT_TEXT,
     AI_ADDRESS_INVALID,
@@ -39,3 +41,6 @@ enum class Problem {
 /** [detail] is the name, model, size limit in MB or technical reason that belongs to the problem. */
 open class ProblemException(val problem: Problem, val detail: String = "", cause: Throwable? = null) :
     IllegalArgumentException("$problem $detail".trim(), cause)
+
+class UnsupportedDatabaseVersionException(found: Long, supported: Long) :
+    ProblemException(Problem.DATABASE_TOO_NEW, "found $found, supported $supported")

@@ -155,3 +155,19 @@ Points are given for reviews, answers, lessons and exams, whether or not the ans
 ## 36. The model gets a list for each skill
 
 The model is asked for facts, reasons, an open question and a task in separate lists, so it does not have to decide which skill a question tests. A lesson covers one section of a document, about as much text as a small model can handle at once. The user chooses the section.
+
+## 37. Android reads PDF files itself
+
+PDFBox does not run on Android. Its port, PdfBox-Android, had its last release based on PDFBox 2.0.27 and brings an encryption library with it. Imported files are untrusted, so a reader that gets no updates is a risk. Android 15 and newer can read the text of a PDF with a part of the system that is updated with it. Older versions refuse a PDF and say why. That reader does not give the title and author, so the title is the file name.
+
+## 38. A DOCTYPE is refused by NEXUS, not by a setting
+
+The XML reader of Android does not know the setting that forbids a DOCTYPE. Both platforms therefore use the same check: the reader announces a DOCTYPE, and NEXUS stops there.
+
+## 39. One interface for both platforms, chosen by width
+
+A phone gets the same screens as a narrow window. Only the bar at the bottom is its own. The width decides and not the platform, so a tablet has the sidebar.
+
+## 40. Tests on a phone in an app of their own
+
+Android has its own SQLite, XML and PDF readers, so migrations and imports are also tested on a device. The tests delete data. They therefore run in a build variant with another application ID, which Android keeps apart from NEXUS. They are in `androidApp` and not in `core`, because the FSRS library uses Java records, which the test build of a library module cannot convert.

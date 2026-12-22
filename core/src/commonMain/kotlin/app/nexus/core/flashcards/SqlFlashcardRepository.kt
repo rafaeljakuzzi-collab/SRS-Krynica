@@ -23,11 +23,9 @@ internal class SqlFlashcardRepository(
     private val ioDispatcher: CoroutineDispatcher,
     private val clock: Clock,
     private val scheduler: ReviewScheduler,
-    private val images: CardImages?,
+    private val images: CardImages,
 ) : FlashcardRepository {
     private val queries = database.flashcardsQueries
-
-    override val canAddImages: Boolean get() = images != null
 
     override suspend fun cards(topicId: String?): List<FlashcardSummary> = read {
         queries.liveCards(topicId).executeAsList().map {
@@ -55,7 +53,7 @@ internal class SqlFlashcardRepository(
         requireValid(content)
         require(!alsoReversed || content.type == CardType.BASIC) { "Only basic cards can be reversed." }
         return withContext(ioDispatcher) {
-            val storedImage = content.imagePath?.let { requireImages().store(it) }
+            val storedImage = content.imagePath?.let { images.store(it) }
             removingOnFailure(storedImage) {
                 database.transactionWithResult {
                     val now = clock.now().toEpochMilliseconds()
@@ -72,8 +70,8 @@ internal class SqlFlashcardRepository(
         requireValid(content)
         withContext(ioDispatcher) {
             val oldImage = liveRow(id).image_path
-            val keepsImage = oldImage != null && content.imagePath == images?.absolutePath(oldImage)
-            val newImage = if (keepsImage) null else content.imagePath?.let { requireImages().store(it) }
+            val keepsImage = oldImage != null && content.imagePath == images.absolutePath(oldImage)
+            val newImage = if (keepsImage) null else content.imagePath?.let { images.store(it) }
             removingOnFailure(newImage) {
                 database.transaction {
                     val now = clock.now().toEpochMilliseconds()
@@ -85,7 +83,7 @@ internal class SqlFlashcardRepository(
                     }
                 }
             }
-            if (!keepsImage && oldImage != null) images?.delete(oldImage)
+            if (!keepsImage && oldImage != null) images.delete(oldImage)
         }
     }
 
@@ -104,7 +102,7 @@ internal class SqlFlashcardRepository(
     override suspend fun delete(id: String) = withContext(ioDispatcher) {
         val image = liveRow(id).image_path
         queries.deleteCard(clock.now().toEpochMilliseconds(), id).requireChanged(id)
-        if (image != null) images?.delete(image)
+        if (image != null) images.delete(image)
         Unit
     }
 
@@ -195,7 +193,7 @@ internal class SqlFlashcardRepository(
             front = row.front,
             back = row.back,
             choices = choicesOf(row.id),
-            imagePath = row.image_path?.let { images?.absolutePath(it) },
+            imagePath = row.image_path?.let { images.absolutePath(it) },
         ),
         memory = memoryOf(row),
         dueAt = dueAt(row.id, row.due_at),
@@ -222,11 +220,10 @@ internal class SqlFlashcardRepository(
     private inline fun <T> removingOnFailure(storedImage: String?, block: () -> T): T = try {
         block()
     } catch (failure: Exception) {
-        if (storedImage != null) images?.delete(storedImage)
+        if (storedImage != null) images.delete(storedImage)
         throw failure
     }
 
-    private fun requireImages(): CardImages = checkNotNull(images) { "Images are not available on this device." }
 
     private suspend fun <T> read(block: () -> T): T =
         withContext(ioDispatcher) { database.transactionWithResult { block() } }

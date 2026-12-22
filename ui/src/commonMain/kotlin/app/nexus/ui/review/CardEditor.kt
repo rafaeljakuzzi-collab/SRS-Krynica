@@ -38,7 +38,7 @@ import app.nexus.ui.language.LocalStrings
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFiles?) {
+internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFiles) {
     val strings = LocalStrings.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp).widthIn(max = 720.dp),
@@ -48,7 +48,7 @@ internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFile
             BackButton(store::stopEditing)
             TopicPicker(store.outline, draft.topicId, onPick = { store.edit { copy(topicId = it) } })
         }
-        TypeChips(store, draft, imagesAvailable = store.canAddImages && files != null)
+        TypeChips(store, draft)
         if (draft.type == CardType.IMAGE) ImageField(store, draft, files)
         TextArea(
             label = if (draft.type == CardType.IMAGE) strings.questionOptional else strings.question,
@@ -93,10 +93,10 @@ internal fun CardEditor(store: CardsStore, draft: CardDraft, files: PlatformFile
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TypeChips(store: CardsStore, draft: CardDraft, imagesAvailable: Boolean) {
+private fun TypeChips(store: CardsStore, draft: CardDraft) {
     val strings = LocalStrings.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardType.entries.filter { it != CardType.IMAGE || imagesAvailable || draft.type == it }.forEach { type ->
+        CardType.entries.forEach { type ->
             FilterChip(
                 selected = type == draft.type,
                 onClick = { store.edit { withType(type) } },
@@ -125,14 +125,12 @@ internal fun TextArea(label: String, value: String, onChange: (String) -> Unit) 
 }
 
 @Composable
-private fun ImageField(store: CardsStore, draft: CardDraft, files: PlatformFiles?) {
+private fun ImageField(store: CardsStore, draft: CardDraft, files: PlatformFiles) {
     val strings = LocalStrings.current
     draft.imagePath?.let { CardImage(it, files) }
-    if (files != null) {
-        OutlinedButton(
-            onClick = { files.pickImage(strings.chooseImageTitle)?.let { path -> store.edit { copy(imagePath = path) } } },
-        ) { Text(if (draft.imagePath == null) strings.chooseImage else strings.changeImage) }
-    }
+    OutlinedButton(
+        onClick = { files.pickImage(strings.chooseImageTitle) { path -> store.edit { copy(imagePath = path) } } },
+    ) { Text(if (draft.imagePath == null) strings.chooseImage else strings.changeImage) }
 }
 
 @Composable

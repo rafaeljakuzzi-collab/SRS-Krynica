@@ -43,9 +43,9 @@ class ReviewScreenTest {
     private val cards = temporary.core.flashcards
     private val image = temporary.directory.resolve("map.png").also { it.writeText("image") }.toString()
     private val files = PlatformFiles(
-        pickDocuments = { emptyList() },
+        pickDocuments = { _, _ -> },
         open = {},
-        pickImage = { image },
+        pickImage = { _, onPicked -> onPicked(image) },
         loadImage = { ImageBitmap(8, 8) },
     )
 

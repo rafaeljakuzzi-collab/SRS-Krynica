@@ -20,9 +20,8 @@ import app.nexus.ui.language.LocalStrings
 
 private enum class ReviewTab { Study, Cards }
 
-/** [files] is null where the app cannot pick files. */
 @Composable
-internal fun ReviewScreen(study: StudyStore, cards: CardsStore, files: PlatformFiles?) {
+internal fun ReviewScreen(study: StudyStore, cards: CardsStore, files: PlatformFiles) {
     val strings = LocalStrings.current
     var selected by rememberSaveable { mutableStateOf(ReviewTab.Study) }
     Column(Modifier.fillMaxSize()) {

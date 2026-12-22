@@ -31,6 +31,7 @@ import app.nexus.ui.language.LocalStrings
 /** Shows labels when [expanded], and only icons otherwise. [footer] comes below the sections. */
 @Composable
 internal fun Sidebar(
+    destinations: List<Destination>,
     selected: Destination,
     expanded: Boolean,
     onSelect: (Destination) -> Unit,
@@ -53,7 +54,7 @@ internal fun Sidebar(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        Destination.entries.forEach { destination ->
+        destinations.forEach { destination ->
             SidebarItem(destination, destination == selected, expanded) { onSelect(destination) }
         }
         Spacer(Modifier.height(16.dp))

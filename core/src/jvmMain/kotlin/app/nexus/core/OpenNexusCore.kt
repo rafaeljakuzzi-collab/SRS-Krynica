@@ -6,17 +6,17 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.nexus.core.ai.JvmHttpTransport
 import app.nexus.core.database.NexusDatabase
-import app.nexus.core.documents.JvmDocumentFiles
+import app.nexus.core.documents.LocalDocumentFiles
+import app.nexus.core.documents.parsePdf
 import app.nexus.core.flashcards.FsrsScheduler
-import app.nexus.core.flashcards.JvmCardImages
+import app.nexus.core.flashcards.LocalCardImages
 import java.nio.file.Path
 import java.util.Properties
 import kotlin.io.path.absolute
 import kotlin.io.path.createDirectories
 import kotlinx.coroutines.Dispatchers
 
-class UnsupportedDatabaseVersionException(found: Long, supported: Long) :
-    ProblemException(Problem.DATABASE_TOO_NEW, "found $found, supported $supported")
+private const val MAX_DOCUMENT_BYTES = 300L * 1024 * 1024
 
 /** Opens the database at [file], creating it or migrating it to the current version when needed. */
 fun openNexusCore(file: Path): NexusCore {
@@ -33,8 +33,8 @@ fun openNexusCore(file: Path): NexusCore {
     return NexusCore(
         driver = driver,
         ioDispatcher = Dispatchers.IO,
-        documentFiles = JvmDocumentFiles(databaseFile.parent),
-        cardImages = JvmCardImages(databaseFile.parent),
+        documentFiles = LocalDocumentFiles(databaseFile.parent, MAX_DOCUMENT_BYTES, ::parsePdf),
+        cardImages = LocalCardImages(databaseFile.parent),
         scheduler = FsrsScheduler(),
         dayOf = ::localDay,
         aiTransport = JvmHttpTransport(),

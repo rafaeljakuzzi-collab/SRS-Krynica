@@ -47,7 +47,6 @@ class DocumentsStore(
     var importResults by mutableStateOf<List<Pair<String, ImportResult>>>(emptyList())
         private set
     val error: Throwable? get() = actions.error
-    val canImport: Boolean get() = repository.canImport
 
     private val actions = ActionQueue(scope, ::reload)
     private var pendingSearch: Job? = null
@@ -59,7 +58,6 @@ class DocumentsStore(
     fun refresh(): Job = actions.launch {}
 
     fun import(paths: List<String>): Job = actions.launch {
-        if (paths.isEmpty()) return@launch
         importing = true
         importResults = emptyList()
         try {

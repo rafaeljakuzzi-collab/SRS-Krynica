@@ -43,9 +43,8 @@ import app.nexus.ui.language.LocalStrings
 
 private val TwoPanesMinWidth = 720.dp
 
-/** [files] is null where the app cannot pick files. */
 @Composable
-internal fun DocumentsScreen(store: DocumentsStore, files: PlatformFiles?) {
+internal fun DocumentsScreen(store: DocumentsStore, files: PlatformFiles) {
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     LaunchedEffect(store) { store.refresh() }
 
@@ -80,18 +79,14 @@ internal fun DocumentsScreen(store: DocumentsStore, files: PlatformFiles?) {
 }
 
 @Composable
-private fun DocumentListPane(store: DocumentsStore, files: PlatformFiles?, modifier: Modifier) {
+private fun DocumentListPane(store: DocumentsStore, files: PlatformFiles, modifier: Modifier) {
     val strings = LocalStrings.current
     Column(modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (store.canImport && files != null) {
-            Button(
-                onClick = { store.import(files.pickDocuments(strings.chooseDocumentsTitle)) },
-                enabled = !store.importing,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (store.importing) strings.importing else strings.importFiles) }
-        } else {
-            Muted(strings.importOnlyOnWindows)
-        }
+        Button(
+            onClick = { files.pickDocuments(strings.chooseDocumentsTitle) { store.import(it) } },
+            enabled = !store.importing,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (store.importing) strings.importing else strings.importFiles) }
         if (store.importResults.isNotEmpty()) {
             ImportReport(strings.importReport(store.importResults), onDismiss = store::dismissImportResults)
         }

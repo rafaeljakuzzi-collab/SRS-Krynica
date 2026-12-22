@@ -60,6 +60,13 @@ class Strings(private val language: Language) {
         Destination.Learn -> text("Learn", "Nauka")
     }
 
+    /** For the bar at the bottom of a phone, where long names do not fit. */
+    fun shortLabel(destination: Destination) = when (destination) {
+        Destination.KnowledgeBase -> text("Knowledge", "Wiedza")
+        Destination.Assistant -> text("Assistant", "Asystent")
+        else -> label(destination)
+    }
+
     fun description(destination: Destination) = when (destination) {
         Destination.Dashboard -> text("Your learning at a glance.", "Twoja nauka w skrócie.")
         Destination.KnowledgeBase -> text("Your subjects, topics, notes and tags.", "Twoje przedmioty, tematy, notatki i tagi.")
@@ -130,10 +137,6 @@ class Strings(private val language: Language) {
     val chooseDocument = text("Choose a document to read it.", "Wybierz dokument, aby go przeczytać.")
     val importFiles = text("Import files", "Importuj pliki")
     val importing = text("Importing…", "Importowanie…")
-    val importOnlyOnWindows = text(
-        "Files can only be imported in the Windows app for now.",
-        "Na razie pliki można importować tylko w aplikacji na Windows.",
-    )
     val searchDocuments = text("Search in documents", "Szukaj w dokumentach")
     val noDocuments = text("No documents yet.", "Nie ma jeszcze dokumentów.")
     val nothingFound = text("Nothing found.", "Nic nie znaleziono.")
@@ -211,10 +214,6 @@ class Strings(private val language: Language) {
     val settings = text("Settings", "Ustawienia")
     val stop = text("Stop", "Zatrzymaj")
     val modelWorking = text("The model is working…", "Model pracuje…")
-    val assistantOnlyOnWindows = text(
-        "The assistant is only available in the Windows app for now.",
-        "Na razie asystent działa tylko w aplikacji na Windows.",
-    )
     val askHint = text(
         "Ask about your documents. The answer shows which pages it comes from.",
         "Zapytaj o swoje dokumenty. Odpowiedź pokaże, z których stron pochodzi.",
@@ -520,6 +519,14 @@ class Strings(private val language: Language) {
         Problem.PDF_DAMAGED -> text("The PDF is damaged or not a PDF.", "Plik PDF jest uszkodzony lub nie jest plikiem PDF.")
         Problem.PDF_COPY_FORBIDDEN ->
             text("The PDF does not allow its text to be copied.", "Ten PDF nie pozwala na kopiowanie tekstu.")
+        Problem.PDF_NOT_ON_THIS_ANDROID -> text(
+            "Reading PDF files needs Android 15 or newer. Import this file on Windows instead.",
+            "Odczyt plików PDF wymaga Androida 15 lub nowszego. Zaimportuj ten plik w systemie Windows.",
+        )
+        Problem.NO_APP_FOR_FILE -> text(
+            "No app on this device can open this file.",
+            "Żadna aplikacja na tym urządzeniu nie otwiera tego pliku.",
+        )
         Problem.DATABASE_TOO_NEW -> text(
             "The database was made by a newer version of NEXUS. Update the app.",
             "Bazę danych utworzyła nowsza wersja NEXUS. Zaktualizuj aplikację.",

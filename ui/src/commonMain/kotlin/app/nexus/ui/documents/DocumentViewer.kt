@@ -36,7 +36,7 @@ import app.nexus.ui.language.Strings
 internal fun DocumentViewer(
     store: DocumentsStore,
     open: OpenDocument,
-    files: PlatformFiles?,
+    files: PlatformFiles,
     onDialog: (ItemDialog) -> Unit,
     onBack: (() -> Unit)?,
 ) {
@@ -49,9 +49,7 @@ internal fun DocumentViewer(
                 Box(Modifier.weight(1f)) {
                     TopicPicker(store.outline, document.topicId, onPick = { store.move(document.id, it) })
                 }
-                if (files != null) {
-                    TextButton(onClick = { store.openOriginal(document.id, files.open) }) { Text(strings.openOriginal) }
-                }
+                TextButton(onClick = { store.openOriginal(document.id, files.open) }) { Text(strings.openOriginal) }
                 ActionMenu(document.title, strings.documentActions(store, document, onDialog))
             }
             Text(

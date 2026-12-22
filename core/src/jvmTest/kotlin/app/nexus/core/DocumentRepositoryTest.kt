@@ -5,6 +5,8 @@ import app.nexus.core.documents.DocumentSummary
 import app.nexus.core.documents.ImportResult
 import java.nio.charset.Charset
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -12,6 +14,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
 import kotlin.io.path.isRegularFile
+import kotlin.io.path.outputStream
 import kotlin.io.path.readBytes
 import kotlin.io.path.walk
 import kotlin.io.path.writeBytes
@@ -72,6 +75,20 @@ class DocumentRepositoryTest {
         assertEquals("Notes" to "Anna", document.title to document.author)
         assertNull(document.pageCount)
         assertEquals("First\tline \nSecond\n", parts(document).joinToString("") { it.text })
+    }
+
+    @Test
+    fun `refuses a DOCX file with a DOCTYPE`() = runBlocking {
+        val xml = """<!DOCTYPE x [<!ENTITY e "expanded">]><w:p xmlns:w="w"><w:t>&e;</w:t></w:p>"""
+        val file = source.resolve("a.docx")
+        ZipOutputStream(file.outputStream()).use {
+            it.putNextEntry(ZipEntry("word/document.xml"))
+            it.write(xml.toByteArray())
+        }
+
+        val result = documents.import(file.toString())
+
+        assertEquals(Problem.DOCX_DAMAGED, assertIs<ProblemException>(assertIs<ImportResult.Failed>(result).cause).problem)
     }
 
     @Test

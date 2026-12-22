@@ -18,11 +18,9 @@ internal class SqlDocumentRepository(
     private val database: NexusDatabase,
     private val ioDispatcher: CoroutineDispatcher,
     private val clock: Clock,
-    private val files: DocumentFiles?,
+    private val files: DocumentFiles,
 ) : DocumentRepository {
     private val queries = database.documentsQueries
-
-    override val canImport: Boolean get() = files != null
 
     override suspend fun documents(): List<DocumentSummary> = withContext(ioDispatcher) {
         queries.liveDocuments().executeAsList().map {
@@ -41,7 +39,7 @@ internal class SqlDocumentRepository(
 
     override suspend fun import(path: String): ImportResult = withContext(ioDispatcher) {
         val document = try {
-            requireFiles().read(path)
+            files.read(path)
         } catch (failure: ProblemException) {
             return@withContext ImportResult.Failed(failure)
         }
@@ -56,7 +54,7 @@ internal class SqlDocumentRepository(
         val parts = document.content.sections.flatMap { section ->
             splitText(section.text, MAX_PART_LENGTH).map { section.pageNumber to it }
         }
-        val storagePath = requireFiles().store(id, document)
+        val storagePath = files.store(id, document)
         try {
             database.transaction {
                 val now = clock.now().toEpochMilliseconds()
@@ -84,7 +82,7 @@ internal class SqlDocumentRepository(
                 }
             }
         } catch (failure: Exception) {
-            requireFiles().delete(storagePath)
+            files.delete(storagePath)
             throw failure
         }
         return ImportResult.Imported(title, hasText = parts.isNotEmpty())
@@ -103,7 +101,7 @@ internal class SqlDocumentRepository(
     }
 
     override suspend fun filePath(id: String): String = withContext(ioDispatcher) {
-        requireFiles().absolutePath(storagePathOf(id))
+        files.absolutePath(storagePathOf(id))
     }
 
     override suspend fun rename(id: String, title: String) = withContext(ioDispatcher) {
@@ -121,14 +119,13 @@ internal class SqlDocumentRepository(
             queries.deleteDocument(clock.now().toEpochMilliseconds(), id).requireChanged(id)
             database.retrievalQueries.deleteEmbeddingsOfDocument(id)
         }
-        files?.delete(storagePath)
+        files.delete(storagePath)
         Unit
     }
 
     private fun storagePathOf(id: String): String =
         queries.liveDocumentStoragePath(id).executeAsOneOrNull() ?: throw NoSuchElementException(missing(id))
 
-    private fun requireFiles(): DocumentFiles = checkNotNull(files) { "Document files are not available on this device." }
 
     private fun QueryResult<Long>.requireChanged(id: String) {
         if (value == 0L) throw NoSuchElementException(missing(id))

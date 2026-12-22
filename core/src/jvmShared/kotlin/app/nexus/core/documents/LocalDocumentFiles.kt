@@ -19,10 +19,15 @@ import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 
-private const val MAX_FILE_BYTES = 300L * 1024 * 1024
-
-/** Keeps each document in its own folder below [appDirectory]. */
-internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles {
+/**
+ * Keeps each document in its own folder below [appDirectory]. A file is read into memory as a whole, so [maxFileBytes]
+ * depends on the device. Windows and Android read PDF files in different ways.
+ */
+internal class LocalDocumentFiles(
+    private val appDirectory: Path,
+    private val maxFileBytes: Long,
+    private val parsePdf: (ByteArray) -> DocumentContent,
+) : DocumentFiles {
     override fun read(path: String): LoadedDocument {
         val file = Path(path)
         val format = Format.entries.find { file.extension.lowercase() in it.extensions }
@@ -33,7 +38,11 @@ internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles 
             mediaType = format.mediaType,
             bytes = bytes,
             sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString(),
-            content = format.parse(bytes),
+            content = when (format) {
+                Format.Pdf -> parsePdf(bytes)
+                Format.Docx -> parseDocx(bytes)
+                Format.PlainText, Format.Markdown -> parseText(bytes)
+            },
         )
     }
 
@@ -52,8 +61,8 @@ internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles 
     }
 
     private fun readFile(file: Path): ByteArray = try {
-        if (file.fileSize() > MAX_FILE_BYTES) {
-            throw ProblemException(Problem.FILE_TOO_LARGE, "${MAX_FILE_BYTES / 1024 / 1024}")
+        if (file.fileSize() > maxFileBytes) {
+            throw ProblemException(Problem.FILE_TOO_LARGE, "${maxFileBytes / 1024 / 1024}")
         }
         file.readBytes()
     } catch (failure: NoSuchFileException) {
@@ -62,11 +71,11 @@ internal class JvmDocumentFiles(private val appDirectory: Path) : DocumentFiles 
         throw ProblemException(Problem.FILE_UNREADABLE, failure.message.orEmpty(), failure)
     }
 
-    private enum class Format(val mediaType: String, val extensions: Set<String>, val parse: (ByteArray) -> DocumentContent) {
-        Pdf("application/pdf", setOf("pdf"), ::parsePdf),
-        Docx("application/vnd.openxmlformats-officedocument.wordprocessingml.document", setOf("docx"), ::parseDocx),
-        PlainText("text/plain", setOf("txt"), ::parseText),
-        Markdown("text/markdown", setOf("md", "markdown"), ::parseText),
+    private enum class Format(val mediaType: String, val extensions: Set<String>) {
+        Pdf("application/pdf", setOf("pdf")),
+        Docx("application/vnd.openxmlformats-officedocument.wordprocessingml.document", setOf("docx")),
+        PlainText("text/plain", setOf("txt")),
+        Markdown("text/markdown", setOf("md", "markdown")),
     }
 }
 

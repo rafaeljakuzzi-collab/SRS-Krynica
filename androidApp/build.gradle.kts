@@ -17,7 +17,20 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["appLabel"] = "NEXUS"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // The tests on a device delete data, so they run in an app of their own next to the real one.
+    buildTypes {
+        create("deviceTest") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+            applicationIdSuffix = ".devicetest"
+            manifestPlaceholders["appLabel"] = "NEXUS test"
+        }
+    }
+    testBuildType = "deviceTest"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -28,4 +41,8 @@ android {
 dependencies {
     implementation(project(":ui"))
     implementation(libs.androidx.activity.compose)
+    androidTestImplementation(kotlin("test-junit"))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.sqldelight.driver.android)
 }

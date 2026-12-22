@@ -36,8 +36,6 @@ data class StudySession(val card: StudyCard?, val dueCount: Long, val nextDueAt:
 
 /** Methods that change a card throw [NoSuchElementException] when it no longer exists. */
 interface FlashcardRepository {
-    val canAddImages: Boolean
-
     /** Newest first. A null [topicId] means the cards of every topic. */
     suspend fun cards(topicId: String?): List<FlashcardSummary>
     suspend fun card(id: String): Flashcard?

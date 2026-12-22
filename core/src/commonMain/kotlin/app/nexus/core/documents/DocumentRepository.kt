@@ -31,9 +31,6 @@ sealed interface ImportResult {
 
 /** Imported files. Changing a document that does not exist throws [NoSuchElementException]. */
 interface DocumentRepository {
-    /** False where importing is not built yet. */
-    val canImport: Boolean
-
     /** Newest first. */
     suspend fun documents(): List<DocumentSummary>
 

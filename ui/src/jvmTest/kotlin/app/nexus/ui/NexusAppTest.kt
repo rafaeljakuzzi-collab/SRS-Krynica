@@ -7,7 +7,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -43,9 +42,17 @@ import kotlinx.coroutines.runBlocking
 @OptIn(ExperimentalTestApi::class)
 class NexusAppTest {
     private val wide = DpSize(1200.dp, 800.dp)
-    private val narrow = DpSize(380.dp, 800.dp)
+    private val narrow = DpSize(480.dp, 800.dp)
+    private val phone = DpSize(360.dp, 740.dp)
     private val temporary = TemporaryCore()
     private val emptySummary = DashboardSummary(0, 0, 0, 0, 0, 0, 0, List(7) { 0L })
+
+    private val files = PlatformFiles(
+        pickDocuments = { _, _ -> },
+        open = {},
+        pickImage = { _, _ -> },
+        loadImage = { error("not used") },
+    )
 
     @AfterTest
     fun closeDatabase() = temporary.close()
@@ -100,6 +107,20 @@ class NexusAppTest {
     }
 
     @Test
+    fun `phone has the sections below and the language on the dashboard`() = runComposeUiTest {
+        showApp(phone)
+        awaitText("Weak areas")
+
+        onNodeWithText("English").performScrollTo().performClick()
+        onNodeWithText("Polski").performClick()
+        awaitText("Wiedza")
+        sidebarItem("Powtórki").performClick()
+
+        awaitText("Nie ma jeszcze fiszek do nauki.")
+        sidebarItem("Powtórki").assertIsSelected()
+    }
+
+    @Test
     fun `dashboard leads to the due reviews`() = runComposeUiTest {
         showApp(wide) { emptySummary.copy(reviewsDue = 3) }
 
@@ -139,12 +160,10 @@ class NexusAppTest {
     }
 
     @Test
-    fun `says where the assistant works when it is not available`() = runComposeUiTest {
+    fun `leaves out the assistant where it is not available`() = runComposeUiTest {
         showApp(wide)
 
-        sidebarItem("AI assistant").performClick()
-
-        onNodeWithText("The assistant is only available in the Windows app for now.").assertIsDisplayed()
+        sidebarItem("AI assistant").assertDoesNotExist()
     }
 
     @Test
@@ -192,7 +211,7 @@ class NexusAppTest {
                 temporary.core.run { LearnStore(lessons, knowledge, this.documents, null, progress, scope) }
             }
             Box(Modifier.requiredSize(size)) {
-                NexusApp(language, repository, store, documents, study, cards, learn, assistant = null, files = null)
+                NexusApp(language, repository, store, documents, study, cards, learn, assistant = null, files)
             }
         }
         // The interface appears once the stored language is loaded.

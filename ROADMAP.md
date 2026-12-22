@@ -5,7 +5,7 @@
 - [x] Git repository
 - [x] Kotlin Multiplatform and Compose Multiplatform
 - [x] Windows desktop app
-- [x] Android target (the debug APK builds; it has not been run on a device)
+- [x] Android target
 - [x] SQLDelight, SQLite and migrations
 - [x] Sidebar navigation
 - [x] Basic Dashboard
@@ -26,7 +26,7 @@
 - [x] Text viewer and full-text search
 - [ ] Show PDF pages as they look on paper (the original opens in another program for now)
 - [ ] OCR for scanned documents (a future extension in the brief)
-- [ ] Import on Android (Phase 7)
+- [x] Import on Android (Phase 7)
 
 ## Phase 4: SRS engine
 
@@ -38,7 +38,7 @@
 - [x] Cards made from a document show their source (Phase 5)
 - [ ] Create a card by hand from a part of a document
 - [ ] Limit of new cards per day, and FSRS parameters fitted to your own reviews
-- [ ] Images on Android (Phase 7)
+- [x] Images on Android (Phase 7)
 
 ## Interface languages
 
@@ -66,9 +66,14 @@
 
 ## Phase 7: Android
 
-- [ ] Phone layout, tested on a device
-- [ ] Offline reviews and notes
-- [ ] Database backup before migrations
+- [x] Phone layout with a bar at the bottom, the back button and the keyboard
+- [x] Offline database, notes, reviews, lessons and exams
+- [x] Images on cards, and import of DOCX, TXT, Markdown and PDF (PDF from Android 15)
+- [x] Database backup before migrations
+- [x] Tests that run on a phone
+- [ ] Keep an unfinished exam, lesson or card when Android closes the app in the background
+- [ ] Reminders of due reviews
+- [ ] A signed release build
 
 ## Phase 8: Synchronization
 

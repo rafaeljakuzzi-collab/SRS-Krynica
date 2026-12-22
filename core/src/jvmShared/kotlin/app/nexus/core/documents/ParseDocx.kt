@@ -3,12 +3,14 @@ package app.nexus.core.documents
 import app.nexus.core.Problem
 import app.nexus.core.ProblemException
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.SAXParserFactory
 import org.xml.sax.Attributes
 import org.xml.sax.SAXException
-import org.xml.sax.helpers.DefaultHandler
+import org.xml.sax.ext.DefaultHandler2
 
 private const val MAX_XML_BYTES = 200 * 1024 * 1024
 
@@ -36,21 +38,39 @@ private fun readEntries(bytes: ByteArray, names: Set<String>): Map<String, ByteA
             .filter { it.name in names }
             .associate { entry ->
                 // A small archive can expand to an enormous file, so the size is limited while reading.
-                val content = zip.readNBytes(MAX_XML_BYTES + 1)
-                if (content.size > MAX_XML_BYTES) throw ProblemException(Problem.DOCUMENT_TOO_LARGE)
-                entry.name to content
+                entry.name to zip.readAtMost(MAX_XML_BYTES)
             }
     }
 
-private fun parseXml(xml: ByteArray, handler: DefaultHandler) {
-    val factory = SAXParserFactory.newInstance()
-    factory.isNamespaceAware = true
-    // Imported files are untrusted. Without a DOCTYPE they cannot refer to other files or expand endlessly.
-    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-    factory.newSAXParser().parse(ByteArrayInputStream(xml), handler)
+/** Java's own `readNBytes` does not exist before Android 13. */
+private fun InputStream.readAtMost(limit: Int): ByteArray {
+    val content = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return content.toByteArray()
+        content.write(buffer, 0, count)
+        if (content.size() > limit) throw ProblemException(Problem.DOCUMENT_TOO_LARGE)
+    }
 }
 
-private class BodyHandler : DefaultHandler() {
+private fun parseXml(xml: ByteArray, handler: UntrustedXmlHandler) {
+    val factory = SAXParserFactory.newInstance()
+    factory.isNamespaceAware = true
+    val parser = factory.newSAXParser()
+    parser.setProperty("http://xml.org/sax/properties/lexical-handler", handler)
+    parser.parse(ByteArrayInputStream(xml), handler)
+}
+
+/**
+ * Imported files are untrusted. Without a DOCTYPE they cannot refer to other files or expand endlessly. Android's parser
+ * does not know the setting that forbids a DOCTYPE, so it is refused here.
+ */
+private open class UntrustedXmlHandler : DefaultHandler2() {
+    override fun startDTD(name: String?, publicId: String?, systemId: String?) = throw SAXException("DOCTYPE is not allowed")
+}
+
+private class BodyHandler : UntrustedXmlHandler() {
     val text = StringBuilder()
     private var insideText = false
 
@@ -84,7 +104,7 @@ private class BodyHandler : DefaultHandler() {
     }
 }
 
-private class PropertiesHandler : DefaultHandler() {
+private class PropertiesHandler : UntrustedXmlHandler() {
     val values = mutableMapOf<String, String>()
     private val current = StringBuilder()
 
