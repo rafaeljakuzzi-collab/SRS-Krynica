@@ -44,7 +44,7 @@ Run these in PowerShell from the project folder. `dev.cmd` is the Gradle wrapper
 | `.\dev.cmd :androidApp:installDebug` | Builds the app and installs it on the connected phone |
 | `.\dev.cmd :androidApp:connectedDeviceTestAndroidTest` | Runs the database and file tests on the connected phone |
 
-The tests on a phone run in an app of their own, "NEXUS test". They delete its data and cannot reach the data of NEXUS.
+The tests on a phone run in an app of their own, "NEXUS test". They delete its data and cannot reach the data of NEXUS. Unlock the phone first, because one test turns the screen.
 
 ## Adding a text
 
@@ -58,6 +58,7 @@ Open the project folder. In the Gradle settings, set the Gradle user home to the
 
 - There is no Windows installer. Building one needs `jpackage`, which the JDK in Android Studio does not include.
 - The Android app was tested on one phone, a Samsung Galaxy A56 with Android 17. Older versions, where images are decoded and PDF files refused by other code, were not tried.
+- On Android, turning the phone closes an open dialog, such as the one for a new subject.
 - When Android closes NEXUS in the background, an exam, lesson or card that was not saved is lost. Notes are saved as you type.
 - The Android app is a debug build, signed with the key of this computer. An app built elsewhere cannot update it.
 - The file dialogs, for documents and for card images, were not tested automatically.

@@ -110,6 +110,7 @@ class NexusAppTest {
     fun `phone has the sections below and the language on the dashboard`() = runComposeUiTest {
         showApp(phone)
         awaitText("Weak areas")
+        onNodeWithText("N").assertDoesNotExist()
 
         onNodeWithText("English").performScrollTo().performClick()
         onNodeWithText("Polski").performClick()
